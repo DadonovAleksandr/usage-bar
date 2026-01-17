@@ -181,6 +181,39 @@
 
 ---
 
+## 1.10) Логирование (.NET, NLog)
+
+### 1) NLog конфигурация (`nlog.config`)
+- **Формат лога**: `дата | уровень | сообщение | исключение | логгер | processid | threadid`
+- **Targets**:
+  - **File**: ежедневная ротация в `/logs/${shortdate}.log`
+  - **Console**: вывод в консоль с **цветной подсветкой**
+- **Rules**:
+  - Логи приложения в файл: **Info+**
+  - `Microsoft.*`: только **Warning+**
+  - Всё (включая Microsoft.*): выводить в **консоль**
+
+### 2) Инициализация в `Program.cs`
+- Ранняя инициализация NLog **до** `WebApplication.CreateBuilder(...)`
+- Очистка стандартных провайдеров логирования
+- Регистрация NLog через `builder.Host.UseNLog()`
+- В `finally` блоке вызвать `LogManager.Shutdown()`
+
+### 3) Использование в коде
+- Внедрение `ILogger<T>` через DI
+- Structured logging с параметрами: `_logger.LogInformation("Event: {Param}", value)`
+- Уровни:
+  - **Debug** — отладка
+  - **Info** — события
+  - **Warning** — проблемы
+  - **Error** — исключения (с `ex`)
+
+### NuGet пакеты
+- `NLog`
+- `NLog.Web.AspNetCore`
+
+---
+
 ## 2) Примеры похожих приложений/утилит (обязательно включи в план как референсы)
 Перечисли коротким списком, что мы рассматривали и чем они похожи:
 - ClaudeBar (macOS menubar usage tracker): https://github.com/tddworks/ClaudeBar
@@ -219,6 +252,7 @@
 - Автоматический запуск sidecar при старте Tauri и корректное завершение при выходе
 - Поддержка деградации: при проблемах с источниками UI показывает кэш/статус и не “ломается”.
 - Версионирование .NET через `Directory.Build.props` + git tags (`X.Y.Z` / `X.Y.Z.W`) и проброс версии в CI через `/p:Version /p:AssemblyVersion /p:FileVersion`
+- Логирование .NET через NLog: файл (Info+), Microsoft.* (Warning+), консоль (всё), ранняя инициализация, `LogManager.Shutdown()` в finally
 
 ### Качество
 - Покрытие unit-тестами критичной логики (парсинг логов, агрегация, расчёт окон 5h/week)
