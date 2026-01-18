@@ -25,7 +25,22 @@ npm run lint
 Follow Microsoft C# coding conventions and run `dotnet format` before committing backend changes. For the frontend, use the repo's ESLint + Prettier configuration and verify with `npm run lint`. Prefer idiomatic naming shown in the architecture docs, such as PascalCase components (`UsageTable.vue`) and clear service/class names (`UsageAggregator`, `NotificationService`).
 
 ## Testing Guidelines
-Backend tests live in `src/backend/UsageBar.Tests` and run via `dotnet test`. Add or update tests with any behavior change. There is no documented coverage threshold; if you add new test tooling for the frontend, document it in `docs/` and update this guide.
+Backend tests live in `src/backend/UsageBar.Tests` and use **NUnit** as the testing framework. Run tests via `dotnet test`. Add or update tests with any behavior change. There is no documented coverage threshold; if you add new test tooling for the frontend, document it in `docs/` and update this guide.
+
+Key test areas:
+- Парсинг JSONL логов (Claude Code, Codex CLI)
+- Расчёт окон 5h/weekly (`UsageWindowCalculator`)
+- Пороговые уведомления и cooldown (`NotificationService`)
+- Агрегация usage данных
+
+## Logging & Debugging
+The project uses **NLog** for logging. Logs are written to:
+- Linux: `~/.config/usagebar/logs/<date>.log`
+- Windows: `%APPDATA%\UsageBar\logs\<date>.log`
+
+Log levels: `Trace` → `Debug` → `Info` → `Warn` → `Error` → `Fatal`
+
+To enable verbose logging for debugging, set `minlevel="Trace"` in `nlog.config`.
 
 ## Commit & Pull Request Guidelines
 Git history so far uses short, often one-word summaries (sometimes in Russian) without type/scope prefixes. For new work, follow the Conventional Commits format described in `CONTRIBUTING.md` (e.g., `feat(providers): add Cursor API support`). Open PRs against `develop`, fill the PR template, and ensure build/tests/lint pass before requesting review. Include doc updates when behavior or configuration changes.
