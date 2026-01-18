@@ -41,7 +41,7 @@
 
 ---
 
-### 1) Определить модель порогов, cooldown и debounce (backend + shared contract)
+### [ ] Task 1 — Определить модель порогов, cooldown и debounce (backend + shared contract)
 **Цель:** формализовать правила уведомлений/обновлений, чтобы UI и backend опирались на одно и то же поведение.
 
 **Подзадачи:**
@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS notification_state (
 
 ---
 
-### 2) Реализовать вычисление countdown и процентов в sidecar
+### [ ] Task 2 — Реализовать вычисление countdown и процентов в sidecar
 **Цель:** гарантировать правильные таймеры и % usage для 5h/weekly.
 
 **Подзадачи:**
@@ -128,7 +128,7 @@ public static (decimal? Percent, UsageStatus Status) CalcPercent(decimal used, d
 
 ---
 
-### 3) Реализовать дебаунс refresh в backend
+### [ ] Task 3 — Реализовать дебаунс refresh в backend
 **Цель:** защитить провайдеры от частых запросов/парсинга. Backend — единственный источник истины для debounce.
 
 **Подзадачи:**
@@ -159,7 +159,7 @@ return Results.Ok(newSnapshot);
 
 ---
 
-### 4) Реализовать пороговые уведомления в backend
+### [ ] Task 4 — Реализовать пороговые уведомления в backend
 **Цель:** единая логика нотификаций с cooldown, решение принимает backend. Уведомления обрабатываются **независимо для каждого провайдера**.
 
 **Подзадачи:**
@@ -192,7 +192,7 @@ public NotificationDecision CheckThreshold(UsageSnapshotDto snapshot, Notificati
 
 ---
 
-### 5) Реализовать системные уведомления в Tauri (Windows/Linux)
+### [ ] Task 5 — Реализовать системные уведомления в Tauri (Windows/Linux)
 **Цель:** показывать нотификации из UI по решению backend.
 
 **Подзадачи:**
@@ -233,7 +233,7 @@ async function showNotification(decision: NotificationDecision) {
 
 ---
 
-### 6) Реализовать rich tooltip в tray
+### [ ] Task 6 — Реализовать rich tooltip в tray
 **Цель:** tooltip должен включать used/limit, %, reset timers, статус обновления в **едином формате** для всех провайдеров.
 
 **Подзадачи:**
@@ -270,7 +270,7 @@ await tray.setTooltip(tooltip);
 
 ---
 
-### 7) Добавить countdown в popup UI
+### [ ] Task 7 — Добавить countdown в popup UI
 **Цель:** показывать оставшееся время до reset 5h/weekly в таблице моделей.
 
 **Подзадачи:**
@@ -324,7 +324,7 @@ function formatCountdown(ms: number): string {
 
 ---
 
-### 8) UI-обработка refresh + отображение cooldown
+### [ ] Task 8 — UI-обработка refresh + отображение cooldown
 **Цель:** корректно отображать состояние debounce из backend (backend — единственный источник истины).
 
 **Подзадачи:**
@@ -374,7 +374,7 @@ const buttonText = computed(() =>
 
 ---
 
-### 9) Реализовать индикацию состояния в иконке tray
+### [ ] Task 9 — Реализовать индикацию состояния в иконке tray
 **Цель:** визуально показать warning/critical состояние через цвет или badge иконки.
 
 **Подзадачи:**
@@ -418,7 +418,7 @@ async function updateTrayIcon(tray: TrayIcon, state: TrayState) {
 
 ---
 
-### 10) Обновить локальные тесты и сценарии проверки
+### [ ] Task 10 — Обновить локальные тесты и сценарии проверки
 **Цель:** минимально проверить корректность расчётов и поведения.
 
 **Подзадачи:**
@@ -457,7 +457,7 @@ public void CalcPercent_WhenNormalCase_ReturnsCorrectPercent()
 
 ---
 
-### 11) Документировать поведение уведомлений и debounce
+### [ ] Task 11 — Документировать поведение уведомлений и debounce
 **Цель:** прозрачные ожидания и минимальные инструкции для пользователей и разработчиков.
 
 **Подзадачи:**

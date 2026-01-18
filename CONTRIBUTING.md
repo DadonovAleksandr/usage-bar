@@ -63,7 +63,7 @@ cd src/backend
 # Сборка
 dotnet build
 
-# Тесты
+# Тесты (NUnit)
 dotnet test
 
 # Запуск API
@@ -104,6 +104,18 @@ npm run lint
 - ESLint + Prettier конфигурация в проекте
 - Запускайте `npm run lint` перед коммитом
 
+### Логирование (.NET)
+
+- Используем NLog для логирования
+- Логи сохраняются в `~/.config/usagebar/logs/` (Linux) или `%APPDATA%\UsageBar\logs\` (Windows)
+- Уровни: `Trace` → `Debug` → `Info` → `Warn` → `Error` → `Fatal`
+
+### Тестирование (.NET)
+
+- Фреймворк: **NUnit**
+- Тесты располагаются в `src/backend/UsageBar.Tests/`
+- Покрывайте unit-тестами критическую логику (парсинг, расчёты окон, пороги)
+
 ### Коммиты
 
 Используйте [Conventional Commits](https://www.conventionalcommits.org/):
@@ -142,7 +154,7 @@ docs: обновлён README с инструкцией для GNOME
 
 ### Процесс ревью
 
-1. Создайте PR из вашей ветки в `develop`
+1. Создайте PR из вашей ветки в `master`
 2. Заполните шаблон PR
 3. Дождитесь прохождения CI
 4. Ответьте на комментарии ревьюера

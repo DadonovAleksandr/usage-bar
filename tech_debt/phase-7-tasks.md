@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Версионирование .NET и метаданные сборки
+## [ ] Task 1 — Версионирование .NET и метаданные сборки
 **Цель:** зафиксировать единые метаданные сборки и поддержку версии через git теги.
 
 ### 1.1 Создать `Directory.Build.props` в корне репозитория
@@ -43,7 +43,7 @@ dotnet build /p:Version="$VERSION" /p:AssemblyVersion="$VERSION" /p:FileVersion=
 
 ---
 
-## 2. Логирование .NET через NLog
+## [ ] Task 2 — Логирование .NET через NLog
 **Цель:** унифицировать логирование согласно требованиям: файл + консоль, уровни, ранняя инициализация.
 
 ### 2.1 Добавить NuGet пакеты NLog
@@ -143,7 +143,7 @@ finally
 
 ---
 
-## 3. Self-contained сборка sidecar/CLI (.NET)
+## [ ] Task 3 — Self-contained сборка sidecar/CLI (.NET)
 **Цель:** получать одиночные self-contained бинарники для win-x64 и linux-x64.
 
 ### 3.1 Включить параметры publish в csproj
@@ -224,7 +224,7 @@ chmod +x src/frontend/src-tauri/binaries/usagebar-sidecar-x86_64-unknown-linux-g
 
 ---
 
-## 4. Конфигурация Tauri v2 для sidecar и бандлинга
+## [ ] Task 4 — Конфигурация Tauri v2 для sidecar и бандлинга
 **Цель:** обеспечить корректное включение sidecar и метаданных приложения в сборки.
 
 ### 4.1 Настроить `tauri.conf.json` (Tauri v2 формат)
@@ -340,7 +340,7 @@ ls -la src/frontend/src-tauri/binaries/
 
 ---
 
-## 5. CI/CD пайплайн сборки и артефактов
+## [ ] Task 5 — CI/CD пайплайн сборки и артефактов
 **Цель:** автоматизировать сборку backend + frontend и публикацию артефактов на win-x64 и linux-x64.
 
 ### 5.1 Создать GitHub Actions workflow
@@ -480,7 +480,7 @@ jobs:
 
 ---
 
-## 6. Упаковка и выпуск артефактов
+## [ ] Task 6 — Упаковка и выпуск артефактов
 **Цель:** получать установщики Windows и пакеты Linux.
 
 ### 6.1 Windows: MSI/NSIS через Tauri bundler
@@ -525,7 +525,7 @@ ls -la src/frontend/src-tauri/target/release/bundle/deb/ 2>/dev/null || echo "No
 
 ---
 
-## 7. Обновление документации
+## [ ] Task 7 — Обновление документации
 **Цель:** обновить README, инструкции установки и troubleshooting для Linux DE.
 
 ### 7.1 README: установка и запуск
@@ -620,7 +620,7 @@ git push origin v1.2.3
 
 ---
 
-## 8. Финальная проверка и чек-лист релиза
+## [ ] Task 8 — Финальная проверка и чек-лист релиза
 **Цель:** убедиться, что сборки воспроизводимы и основные требования соблюдены.
 
 ### 8.1 Smoke-check на Windows

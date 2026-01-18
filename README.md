@@ -47,6 +47,8 @@ sudo dpkg -i UsageBar-x.x.x-linux-x64.deb
 
 > **Примечание для GNOME**: Для работы tray-иконки установите расширение [AppIndicator](https://extensions.gnome.org/extension/615/appindicator-support/).
 
+> **Проблемы на Linux?** См. [docs/LINUX-TROUBLESHOOTING.md](docs/LINUX-TROUBLESHOOTING.md).
+
 ## Использование
 
 ### GUI
@@ -70,6 +72,9 @@ usagebar --show
 
 # JSON вывод для скриптов
 usagebar status --json
+
+# Диагностика проблем
+usagebar doctor
 ```
 
 ## Конфигурация
