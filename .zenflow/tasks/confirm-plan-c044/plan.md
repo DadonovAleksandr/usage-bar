@@ -51,7 +51,8 @@ Save to `{@artifacts_path}/plan.md`. If the feature is trivial and doesn't warra
 
 ---
 
-### [ ] Step: Implementation
+### [x] Step: Implementation
+<!-- chat-id: b127033b-4b29-4540-8f76-d75991fd4473 -->
 
 Implement the task according to the technical specification and general engineering best practices.
 
