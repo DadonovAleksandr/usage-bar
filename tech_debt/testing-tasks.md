@@ -2,7 +2,7 @@
 
 **Цель:** обеспечить покрытие критичной логики и стабильность IPC/sidecar lifecycle.
 
-**Результат:** unit-тесты для парсинга логов, агрегации и расчёта окон 5h/weekly; интеграционные тесты для lifecycle sidecar и IPC между Tauri и .NET; E2E тесты для UI и Linux fallback.
+**Результат:** unit-тесты для парсинга CLI вывода (JSON/text), нормализации snapshots и конфигурации лимитов; интеграционные тесты для lifecycle sidecar и IPC между Tauri и .NET; E2E тесты для UI и Linux fallback.
 
 **Риски/зависимости:** стабильность тестовых данных, флейки интеграционных сценариев на разных ОС, различия в поведении tray/tooltip между DE.
 
@@ -12,7 +12,7 @@
 
 - **Разделение по слоям:** Unit → Integration → E2E. Быстрые тесты должны доминировать по объёму.
 - **Детерминизм:** время и файловая система должны контролироваться через абстракции/фикстуры.
-- **Безопасность данных:** никакие реальные логи/токены не попадают в репозиторий.
+- **Безопасность данных:** никакие реальные CLI ответы/токены не попадают в репозиторий.
 - **Кроссплатформенность:** сценарии с путями/таймзонами проверяются отдельно для Windows/Linux.
 - **Изоляция:** mock-провайдеры для независимого тестирования UI и бизнес-логики.
 
@@ -87,27 +87,28 @@ dotnet test --filter Category=Integration
 
 ### [ ] Task 2 — Фикстуры данных, golden files и mock-провайдеры
 
-Описание: стабильные тестовые данные для парсеров, окон и агрегаторов; mock-провайдеры для изолированного тестирования.
+Описание: стабильные тестовые данные для парсеров CLI вывода, snapshots и нормализации; mock CLI-ответы для изолированного тестирования.
 
-- [ ] Subtask 2.1: Создать `UsageBar.Tests/Fixtures/` с JSONL для Claude Code и Codex CLI
-- [ ] Subtask 2.2: Добавить случаи: корректные записи, битые строки, пустые строки, partial-line в конце файла
-- [ ] Subtask 2.3: Зафиксировать timezone cases (UTC, +03:00, -08:00, DST-границы)
-- [ ] Subtask 2.4: Добавить "golden" ожидаемые результаты (JSON) для парсинга и агрегации
+- [ ] Subtask 2.1: Создать `UsageBar.Tests/Fixtures/` с примерами CLI вывода для Claude Code и Codex CLI
+- [ ] Subtask 2.2: Добавить случаи: JSON вывод (валидный/битый), текстовый вывод, пустой вывод, timeout responses
+- [ ] Subtask 2.3: Зафиксировать timezone cases (UTC, +03:00, -08:00, ISO 8601 форматы)
+- [ ] Subtask 2.4: Добавить "golden" ожидаемые результаты (JSON) для парсинга и нормализации
 - [ ] Subtask 2.5: Ввести README в fixtures с описанием источников/сценариев
 - [ ] Subtask 2.6: Реализовать `MockProvider` с настраиваемыми usage/limits/errors для изолированного тестирования
 - [ ] Subtask 2.7: Реализовать `MockTimeProvider` для детерминированных таймеров reset и countdown
 
 ```text
 UsageBar.Tests/Fixtures/
-├── claude_code.valid.jsonl
-├── claude_code.invalid.jsonl
-├── codex_cli.valid.jsonl
-├── codex_cli.invalid.jsonl
-├── large_log_10k.jsonl          # для performance-тестов
+├── claude_code_json_valid.txt      # JSON вывод от CLI
+├── claude_code_json_invalid.txt    # битый JSON
+├── claude_code_text_valid.txt      # текстовый вывод
+├── codex_cli_json_valid.txt
+├── codex_cli_json_invalid.txt
+├── codex_cli_text_valid.txt
 └── expected/
-    ├── claude_code.parsed.json
-    ├── codex_cli.parsed.json
-    └── windows.rolling_5h.json
+    ├── claude_code_parsed.json     # ожидаемый UsageSnapshot
+    ├── codex_cli_parsed.json
+    └── snapshots_normalized.json
 ```
 
 ```csharp
@@ -127,20 +128,20 @@ public class MockProvider : IUsageProvider
 
 ---
 
-### [ ] Task 3 — Unit-тесты JSONL чтения, парсеров, конфигурации и performance
+### [ ] Task 3 — Unit-тесты CLI парсеров, нормализации, конфигурации и performance
 
-Описание: проверка устойчивости чтения логов, корректного маппинга в `UsageRecord`, валидации конфигурации и производительности.
+Описание: проверка устойчивости парсинга CLI вывода, корректного маппинга в `UsageSnapshot`, валидации конфигурации и производительности.
 
-- [ ] Subtask 3.1: `JsonlReader` читает построчно с `FileShare.ReadWrite`
-- [ ] Subtask 3.2: Пропуск невалидных JSON строк без падения
-- [ ] Subtask 3.3: Корректная обработка частично записанной последней строки
-- [ ] Subtask 3.4: Обработка отмены `CancellationToken`
-- [ ] Subtask 3.5: Провайдеры маппят поля согласно спецификации (input/output/cache → units)
-- [ ] Subtask 3.6: Дедупликация по `(source_file, source_line)` или `request_id`
-- [ ] Subtask 3.7: Валидация конфигурации — корректные пороговые значения, дефолты при отсутствии
+- [ ] Subtask 3.1: `JsonUsageParser` парсит валидный JSON вывод CLI
+- [ ] Subtask 3.2: `JsonUsageParser` обрабатывает битый JSON без падения (возвращает null)
+- [ ] Subtask 3.3: `TextUsageParser` извлекает проценты и reset time из текста через regex
+- [ ] Subtask 3.4: `SnapshotNormalizer` восстанавливает missing поля (tokens из %, лимиты из конфига)
+- [ ] Subtask 3.5: `CommandChain` пробует команды по приоритету и кеширует успешные
+- [ ] Subtask 3.6: `CliRunner` корректно обрабатывает timeout и отмену через `CancellationToken`
+- [ ] Subtask 3.7: Валидация конфигурации лимитов — корректные значения, fallback на defaults
 - [ ] Subtask 3.8: Миграция конфигурации между версиями приложения
-- [ ] Subtask 3.9: Performance-тест — парсинг 10K+ записей за допустимое время (< 500ms)
-- [ ] Subtask 3.10: Performance-тест — memory footprint при потоковом чтении больших файлов
+- [ ] Subtask 3.9: Performance-тест — парсинг 100+ CLI ответов за допустимое время (< 100ms)
+- [ ] Subtask 3.10: Performance-тест — memory footprint при кешировании snapshots
 
 ```csharp
 [Test, Category("Unit")]

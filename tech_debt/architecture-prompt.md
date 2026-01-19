@@ -23,18 +23,20 @@
 
 ## 1.1) Источники данных по провайдерам
 
-| Провайдер | Источник данных | Авторизация |
-|-----------|-----------------|-------------|
-| **Claude Code** | Парсинг локальных JSONL логов из `~/.claude/projects/**/claude_logs/*.jsonl` | Не требуется |
-| **Claude Web/API** | Session token из cookies или OAuth | Cookies браузера / OAuth |
-| **Codex CLI** | Локальные логи `~/.codex/sessions/*.jsonl` или RPC | Не требуется для логов |
-| **Cursor** | API `cursor.com/api/usage` | Session token из cookies |
-| **Gemini CLI** | OAuth через gcloud credentials | OAuth |
+**ВАЖНО:** Для MVP используется ТОЛЬКО CLI-first подход — запуск команд и парсинг вывода. Никакого парсинга JSONL-логов или прямого обращения к Web API.
+
+| Провайдер | Источник данных | Метод получения | Авторизация |
+|-----------|-----------------|-----------------|-------------|
+| **Claude Code** | CLI команды `claude usage` (с вариантами: `--json`, `/usage`) | Binary Discovery + Feature Detection + JSON/Text Parser | Через CLI (предполагается авторизован) |
+| **Codex CLI** | CLI команды `codex usage` (с вариантами: `--json`, `/usage`) | Binary Discovery + Feature Detection + JSON/Text Parser | Через CLI (предполагается авторизован) |
+| **Claude Web/API** | Session token из cookies или OAuth | HTTP API | Cookies браузера / OAuth |
+| **Cursor** | API `cursor.com/api/usage` | HTTP API | Session token из cookies |
+| **Gemini CLI** | CLI `gemini usage` | OAuth через gcloud | OAuth |
 
 **Scope по фазам:**
-- **MVP**: Claude Code + Codex CLI (локальные логи, без авторизации)
-- **v1.1**: + Cursor (требует cookies auth)
-- **v1.2+**: + Gemini CLI, Claude Web (требуют OAuth)
+- **MVP**: Claude Code + Codex CLI (CLI-команды, JSON/text парсинг)
+- **v1.1**: + Cursor (HTTP API + cookies auth)
+- **v1.2+**: + Gemini CLI, Claude Web (OAuth / HTTP API)
 
 ---
 
@@ -255,7 +257,7 @@
 - Логирование .NET через NLog: файл (Info+), Microsoft.* (Warning+), консоль (всё), ранняя инициализация, `LogManager.Shutdown()` в finally
 
 ### Качество
-- Покрытие unit-тестами критичной логики (парсинг логов, агрегация, расчёт окон 5h/week)
+- Покрытие unit-тестами критичной логики (парсинг CLI вывода, агрегация, расчёт окон 5h/week)
 - Интеграционные тесты: sidecar lifecycle, IPC между Tauri и .NET
 - E2E тесты (Nice-to-have): Playwright для UI smoke tests
 - CI/CD pipeline для автоматической сборки на обеих платформах
@@ -270,7 +272,7 @@
 - **Название фазы**
 - **Цель** (1–2 предложения)
 - **Результат** (что готово и проверяемо на выходе)
-- **Риски/зависимости** (1–2 пункта, особенно про Linux tray, .NET sidecar lifecycle, парсинг логов, auth/cookies)
+- **Риски/зависимости** (1–2 пункта, особенно про Linux tray, .NET sidecar lifecycle, парсинг CLI вывода, auth/cookies)
 
 ---
 

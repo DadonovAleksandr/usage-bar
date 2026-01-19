@@ -16,11 +16,11 @@
   "providers": {
     "claudeCode": {
       "enabled": true,
-      "logPaths": []
+      "binaryPath": ""
     },
     "codexCli": {
       "enabled": true,
-      "logPaths": []
+      "binaryPath": ""
     },
     "cursor": {
       "enabled": false,
@@ -70,20 +70,24 @@
 | Параметр | Тип | По умолчанию | Описание |
 |----------|-----|--------------|----------|
 | `enabled` | boolean | `true` | Включить провайдер |
-| `logPaths` | string[] | `[]` | Дополнительные пути к логам (автоопределение по умолчанию) |
+| `binaryPath` | string | `""` | Путь к бинарнику (автоопределение через PATH по умолчанию) |
 
-Пути по умолчанию:
-- `~/.claude/projects/**/claude_logs/*.jsonl`
+**CLI команды** (пробуются автоматически):
+- `claude usage --json`
+- `claude usage`
+- `claude /usage`
 
 #### codexCli
 
 | Параметр | Тип | По умолчанию | Описание |
 |----------|-----|--------------|----------|
 | `enabled` | boolean | `true` | Включить провайдер |
-| `logPaths` | string[] | `[]` | Дополнительные пути к логам |
+| `binaryPath` | string | `""` | Путь к бинарнику (автоопределение через PATH по умолчанию) |
 
-Пути по умолчанию:
-- `~/.codex/sessions/*.jsonl`
+**CLI команды** (пробуются автоматически):
+- `codex usage --json`
+- `codex usage`
+- `codex /usage`
 
 #### cursor
 
@@ -185,7 +189,10 @@ usagebar config edit
 ```json
 {
   "providers": {
-    "claudeCode": { "enabled": true },
+    "claudeCode": {
+      "enabled": true,
+      "binaryPath": ""
+    },
     "codexCli": { "enabled": false },
     "cursor": { "enabled": false }
   },

@@ -199,56 +199,72 @@ public interface IUsageProvider
 }
 ```
 
-### Claude Code Provider
+### Claude Code Provider (MVP)
 
-**Источник:** `~/.claude/projects/**/claude_logs/*.jsonl`
+**Источник:** CLI команды `claude usage` (с вариантами: `--json`, `/usage`)
 
-**Формат записи:**
+**Метод получения:**
+1. Binary Discovery: поиск `claude` в PATH
+2. Feature Detection: пробуем команды по приоритету (JSON → text)
+3. Парсинг: JSON parser (приоритет) → Text regex parser (fallback)
+4. Нормализация к `UsageSnapshot`
+
+**Примерный формат JSON вывода:**
 ```json
 {
-  "timestamp": "2026-01-18T10:30:00Z",
-  "model": "claude-sonnet-4",
-  "inputTokens": 1500,
-  "outputTokens": 500,
-  "cacheReadTokens": 200,
-  "cacheWriteTokens": 100
+  "session": {
+    "used_pct": 0.15,
+    "limit_tokens": 500,
+    "reset_at": "2026-01-19T15:00:00Z"
+  },
+  "weekly": {
+    "used_pct": 0.45,
+    "limit_tokens": 3500,
+    "reset_at": "2026-01-24T00:00:00Z"
+  }
 }
 ```
 
-### Codex CLI Provider
+### Codex CLI Provider (MVP)
 
-**Источник:** `~/.codex/sessions/*.jsonl`
+**Источник:** CLI команды `codex usage` (с вариантами: `--json`, `/usage`)
+
+**Метод получения:** аналогично Claude Code Provider
 
 ## Хранение данных
 
 ### SQLite Schema
 
+**MVP: кеширование snapshots (не детальные события)**
+
 ```sql
-CREATE TABLE usage_records (
-    id INTEGER PRIMARY KEY,
-    provider TEXT NOT NULL,
-    model TEXT NOT NULL,
-    timestamp TEXT NOT NULL,
-    input_tokens INTEGER,
-    output_tokens INTEGER,
-    cache_read_tokens INTEGER,
-    cache_write_tokens INTEGER,
-    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS usage_snapshot (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+
+  -- Session window (5h)
+  session_used_pct REAL,
+  session_used_tokens INTEGER,
+  session_limit_tokens INTEGER,
+  session_reset_at TEXT,
+
+  -- Weekly window (7d)
+  weekly_used_pct REAL,
+  weekly_used_tokens INTEGER,
+  weekly_limit_tokens INTEGER,
+  weekly_reset_at TEXT,
+
+  updated_at TEXT NOT NULL,
+
+  UNIQUE(provider, model)
 );
 
-CREATE INDEX idx_usage_provider_timestamp
-ON usage_records(provider, timestamp);
-
-CREATE TABLE aggregated_usage (
-    id INTEGER PRIMARY KEY,
-    provider TEXT NOT NULL,
-    model TEXT NOT NULL,
-    bucket_type TEXT NOT NULL,  -- 'hour' | 'day'
-    bucket_start TEXT NOT NULL,
-    total_tokens INTEGER,
-    UNIQUE(provider, model, bucket_type, bucket_start)
-);
+CREATE INDEX IF NOT EXISTS idx_usage_snapshot_updated
+ON usage_snapshot(updated_at);
 ```
+
+**Примечание:** для истории и графиков (Фаза 4) будут добавлены дополнительные таблицы с агрегированными данными по часам/дням.
 
 ### Конфигурация (JSON)
 

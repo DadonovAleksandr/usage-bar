@@ -28,8 +28,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
                                           │
                     ┌─────────────────────┼─────────────────────┐
                     ▼                     ▼                     ▼
-            ~/.claude/logs        ~/.codex/sessions      cursor.com/api
-            (JSONL парсинг)       (JSONL парсинг)        (HTTP + cookies)
+            claude usage CLI      codex usage CLI       cursor.com/api
+            (JSON/text parser)    (JSON/text parser)    (HTTP + cookies)
 ```
 
 ### Режимы .NET sidecar
@@ -81,12 +81,26 @@ npm run tauri build
 
 ## Провайдеры usage данных
 
-| Провайдер | Источник | Авторизация | Scope |
-|-----------|----------|-------------|-------|
-| Claude Code | `~/.claude/projects/**/claude_logs/*.jsonl` | Не требуется | MVP |
-| Codex CLI | `~/.codex/sessions/*.jsonl` | Не требуется | MVP |
-| Cursor | `cursor.com/api/usage` | Session cookies | v1.1 |
-| Gemini CLI | gcloud credentials | OAuth | v1.2+ |
+### MVP: CLI-first подход (единственный способ)
+
+**Критично:** для MVP используется ТОЛЬКО запуск CLI-команд. Никакого парсинга JSONL-логов или прямого обращения к Web API.
+
+| Провайдер | Источник | Метод | Scope |
+|-----------|----------|-------|-------|
+| Claude Code | CLI `claude usage` | Binary Discovery + Feature Detection + JSON/Text Parser | **MVP** |
+| Codex CLI | CLI `codex usage` | Binary Discovery + Feature Detection + JSON/Text Parser | **MVP** |
+| Cursor | `cursor.com/api/usage` | HTTP API + Session cookies | v1.1 |
+| Gemini CLI | CLI `gemini usage` | OAuth через gcloud | v1.2+ |
+
+**Поток данных для MVP:**
+1. **Binary Discovery**: поиск `claude`/`codex` в PATH
+2. **Feature Detection**: цепочка попыток команд (JSON → text)
+3. **CLI Execution**: запуск с таймаутом (PTY fallback если нужен)
+4. **Парсинг**: JSON parser (приоритет) → Text regex parser (fallback)
+5. **Нормализация**: к единой структуре `UsageSnapshot`
+6. **Кеширование**: snapshots в SQLite
+
+**Важно:** приложение НЕ хранит API keys и НЕ обращается к web API напрямую (для MVP). Предполагается, что пользователь уже авторизован в CLI.
 
 ## Ключевые концепции
 

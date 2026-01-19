@@ -23,8 +23,8 @@
 
 | Провайдер | Статус | Источник данных |
 |-----------|--------|-----------------|
-| Claude Code | MVP | Локальные JSONL логи |
-| Codex CLI | MVP | Локальные JSONL логи |
+| Claude Code | MVP | CLI команды (`claude usage`) |
+| Codex CLI | MVP | CLI команды (`codex usage`) |
 | Cursor | v1.1 | API + cookies |
 | Gemini CLI | v1.2+ | OAuth |
 
@@ -142,7 +142,7 @@ npm run tauri dev
                                           │
                     ┌─────────────────────┼─────────────────────┐
                     ▼                     ▼                     ▼
-            ~/.claude/logs        ~/.codex/sessions      cursor.com/api
+            claude usage CLI      codex usage CLI       cursor.com/api
 ```
 
 Подробнее см. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

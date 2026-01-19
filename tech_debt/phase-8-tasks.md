@@ -185,15 +185,15 @@ date,provider,model,used,limit
 ---
 
 ## 6. CLI: команда `doctor`
-**Цель:** диагностика окружения (логи, доступность провайдеров, tray/DE).
+**Цель:** диагностика окружения (доступность CLI провайдеров, auth-состояния, tray/DE).
 
-### 6.1 Проверка путей логов и прав
-**Описание:** проверить существование путей логов и доступность чтения (команда `doctor` через `System.CommandLine`).
+### 6.1 Проверка CLI провайдеров
+**Описание:** проверить наличие бинарников в PATH и выполнение CLI команд (команда `doctor` через `System.CommandLine`).
 
 **Пример (CLI вывод):**
 ```text
-claude_logs: OK (/home/user/.claude/projects/...)
-codex_logs:  WARN (path not found)
+claude_cli: OK (found at /usr/local/bin/claude, `usage` command works)
+codex_cli:  WARN (binary not found in PATH)
 ```
 
 ### 6.2 Проверка auth-состояний

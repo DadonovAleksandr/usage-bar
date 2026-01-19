@@ -28,8 +28,8 @@ Follow Microsoft C# coding conventions and run `dotnet format` before committing
 Backend tests live in `src/backend/UsageBar.Tests` and use **NUnit** as the testing framework. Run tests via `dotnet test`. Add or update tests with any behavior change. There is no documented coverage threshold; if you add new test tooling for the frontend, document it in `docs/` and update this guide.
 
 Key test areas:
-- Парсинг JSONL логов (Claude Code, Codex CLI)
-- Расчёт окон 5h/weekly (`UsageWindowCalculator`)
+- Парсинг CLI вывода (JSON/Text parsers для Claude Code, Codex CLI)
+- Нормализация snapshots (`SnapshotNormalizer`)
 - Пороговые уведомления и cooldown (`NotificationService`)
 - Агрегация usage данных
 

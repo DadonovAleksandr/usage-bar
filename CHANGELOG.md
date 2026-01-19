@@ -63,9 +63,9 @@
 ### Added
 - Базовая tray-иконка для Windows и Linux
 - Popup-окно с таблицей usage по моделям
-- Провайдер Claude Code (парсинг JSONL логов)
-- Провайдер Codex CLI (парсинг JSONL логов)
-- CLI команды: `status`, `refresh`, `serve`, `--show`
+- Провайдер Claude Code (CLI команды + JSON/text парсинг)
+- Провайдер Codex CLI (CLI команды + JSON/text парсинг)
+- CLI команды: `status`, `refresh`, `serve`, `--show`, `doctor`
 - Метрики: 5-часовое и недельное окно
 - Countdown до сброса лимитов
 - Адаптивный polling (30–300 сек)

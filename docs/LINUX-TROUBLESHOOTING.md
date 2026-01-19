@@ -91,19 +91,20 @@ sudo pacman -S waybar    # Arch
 2. Добавьте пункт "Open Dashboard" в меню
 3. Используйте CLI: `usagebar --show`
 
-## Парсинг логов
+## CLI провайдеры
 
-### Claude Code: логи не найдены
+### Claude Code: CLI команды не работают
 
-**Проблема:** UsageBar не находит логи Claude Code.
+**Проблема:** UsageBar не может выполнить команды Claude Code CLI.
 
 **Диагностика:**
 ```bash
-# Проверить наличие логов
-ls -la ~/.claude/projects/
+# Проверить наличие бинарника в PATH
+which claude
 
-# Проверить формат логов
-head -5 ~/.claude/projects/*/claude_logs/*.jsonl
+# Попробовать выполнить команду вручную
+claude usage --json
+claude usage
 
 # Запустить диагностику
 usagebar doctor
@@ -111,38 +112,40 @@ usagebar doctor
 
 **Решения:**
 
-1. **Логи в нестандартном месте:**
+1. **Бинарник не в PATH:**
    ```json
    {
      "providers": {
        "claudeCode": {
-         "logPaths": ["/custom/path/to/logs/*.jsonl"]
+         "binaryPath": "/custom/path/to/claude"
        }
      }
    }
    ```
 
-2. **Нет прав на чтение:**
+2. **Нет прав на выполнение:**
    ```bash
-   chmod -R u+r ~/.claude/
+   chmod +x $(which claude)
    ```
 
-3. **Claude Code не создаёт логи:**
+3. **Claude Code не установлен:**
+   - Установите Claude Code CLI
+   - Проверьте версию: `claude --version`
    - Убедитесь, что используете Claude Code (CLI), а не Claude.ai (веб)
-   - Проверьте версию Claude Code
 
-### Codex CLI: логи не найдены
+### Codex CLI: CLI команды не работают
 
 **Диагностика:**
 ```bash
-# Проверить наличие логов
-ls -la ~/.codex/sessions/
+# Проверить наличие бинарника
+which codex
 
-# Проверить формат
-head -5 ~/.codex/sessions/*.jsonl
+# Попробовать выполнить команду
+codex usage --json
+codex usage
 ```
 
-**Решение:** Аналогично Claude Code — укажите путь вручную или проверьте права.
+**Решение:** Аналогично Claude Code — укажите путь к бинарнику вручную или проверьте права на выполнение.
 
 ## Производительность
 
