@@ -6,6 +6,10 @@
 
 **Риски/зависимости:** различия нотификаций по ОС; корректность расчёта таймеров; UX-поведение popup (auto-close on blur); ограничения tooltip в разных Linux DE.
 
+📐 **UI Референс:** [UI/UX Спецификация](../docs/UI-SPECIFICATION.md) — см. секции "Tray Icon" (tooltip, состояния), "Микротексты" (countdown форматы).
+
+✅ **UI Implementation:** [ui-implementation-tasks.md](ui-implementation-tasks.md) — Компоненты 4-5 (Tray advanced, Popover enhanced)
+
 ---
 
 ## Предусловия (из Фаз 1-2)

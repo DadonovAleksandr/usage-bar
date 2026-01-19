@@ -569,6 +569,10 @@ async fn sidecar_supervisor(state: SidecarState) {
 
 Описание: минимальный UI с таблицей, last update, refresh.
 
+📐 **Дизайн-референс:** [UI/UX Спецификация](../docs/UI-SPECIFICATION.md) — см. секции "Popover Window" и "Design Tokens".
+
+✅ **UI Implementation:** [ui-implementation-tasks.md](ui-implementation-tasks.md) — Компоненты 1-3 (Tray базовая, Popover базовая, Design System)
+
 - [ ] Subtask 11.1: Получение port/token из Tauri через invoke
 - [ ] Subtask 11.2: API клиент с токеном авторизации
 - [ ] Subtask 11.3: Polling (30–300s), ручной refresh

@@ -132,6 +132,15 @@ npm run tauri dev
 
 Подробнее см. [CONTRIBUTING.md](CONTRIBUTING.md).
 
+### Документация для разработчиков
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — архитектура системы, компоненты, потоки данных
+- [docs/UI-SPECIFICATION.md](docs/UI-SPECIFICATION.md) — детальная UI/UX спецификация в стиле CodexBar
+- [tech_debt/ui-implementation-tasks.md](tech_debt/ui-implementation-tasks.md) — чек-лист UI компонентов (9 компонентов, 40+ subtasks)
+- [docs/CONFIGURATION.md](docs/CONFIGURATION.md) — настройка и конфигурация
+- [docs/LINUX-TROUBLESHOOTING.md](docs/LINUX-TROUBLESHOOTING.md) — решение проблем на Linux
+- [tech_debt/PLAN.md](tech_debt/PLAN.md) — план разработки по фазам
+
 ## Архитектура
 
 ```
@@ -144,8 +153,6 @@ npm run tauri dev
                     ▼                     ▼                     ▼
             claude usage CLI      codex usage CLI       cursor.com/api
 ```
-
-Подробнее см. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Roadmap
 

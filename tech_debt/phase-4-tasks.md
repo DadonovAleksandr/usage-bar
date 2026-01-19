@@ -6,6 +6,10 @@
 
 **Риски/зависимости:** корректность агрегации по временным зонам; производительность при росте истории.
 
+📐 **UI Референс:** [UI/UX Спецификация](../docs/UI-SPECIFICATION.md) — см. секцию "History/Dashboard Window" (структура, графики, фильтры, экспорт).
+
+✅ **UI Implementation:** [ui-implementation-tasks.md](ui-implementation-tasks.md) — Компонент 7 (History/Dashboard)
+
 ---
 
 ## Предусловия (из Фаз 1-3)

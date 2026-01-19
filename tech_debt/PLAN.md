@@ -4,6 +4,62 @@
 
 ---
 
+## UI/UX Спецификация и Implementation Track
+
+📐 **[Детальная UI/UX спецификация](../docs/UI-SPECIFICATION.md)** — дизайн-референс, токены, acceptance criteria
+
+✅ **[UI Implementation Track](ui-implementation-tasks.md)** — детальный чек-лист UI компонентов по фазам
+
+Дизайн UsageBar следует паттернам **[CodexBar](https://github.com/steipete/CodexBar)**: минималистичный menubar/tray интерфейс с двухполосным прогресс-метром, компактный popover, читаемость "с одного взгляда".
+
+**Ключевые особенности UI:**
+- **Tray Icon:** двухполосный индикатор (Session top / Weekly bottom), состояния OK/Warning/Critical/Error
+- **Popover:** карточный дизайн, provider selector, session/weekly блоки с progress bars и countdown таймерами
+- **Settings:** секции Providers/Display/Refresh/Notifications/Diagnostics
+- **History/Dashboard:** графики day/week/month с экспортом данных
+- **Design Tokens:** минималистичная цветовая схема, типографика 11-16px, spacing 4-32px, corner radius 4-8px
+- **Микротексты:** человекочитаемые форматы ("Resets in 2h 14m", "Updated 30s ago")
+
+**Режимы отображения:**
+- Single Provider (одна иконка)
+- Merge Icons (объединённый статус всех провайдеров)
+- Icon Per Provider (отдельная иконка на каждого)
+
+**Acceptance Criteria:** 30+ чек-поинтов готовности UI (читаемость, отзывчивость, плавность анимаций, корректность состояний).
+
+### UI Roadmap по фазам
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│ Фаза 1 (MVP)      → Компоненты 1-3                            │
+│                     • Tray Icon (базовая)                      │
+│                     • Popover (базовая таблица)                │
+│                     • Design System (токены)                   │
+├────────────────────────────────────────────────────────────────┤
+│ Фаза 3 (MVP UX)   → Компоненты 4-5                            │
+│                     • Tray Icon (двухполосный индикатор)       │
+│                     • Popover (progress bars + countdown)      │
+│                     • Rich tooltip, состояния                  │
+├────────────────────────────────────────────────────────────────┤
+│ Фаза 4 (v1.1)     → Компонент 7                               │
+│                     • History/Dashboard (графики, фильтры)     │
+│                     • Экспорт данных (CSV/JSON)                │
+├────────────────────────────────────────────────────────────────┤
+│ Фаза 5-6 (v1.1-2) → Компоненты 6, 8                           │
+│                     • Settings (full, 5 секций)                │
+│                     • Multi-Provider view (compact cards)      │
+│                     • Diagnostics                              │
+├────────────────────────────────────────────────────────────────┤
+│ Фаза 8 (v1.2+)    → Компонент 9                               │
+│                     • Темы (Light/Dark/Auto)                   │
+│                     • Кастомизация цветов                      │
+│                     • Advanced icon modes                      │
+│                     • Keyboard shortcuts                       │
+└────────────────────────────────────────────────────────────────┘
+```
+
+---
+
 ## [ ] Фаза 1. MVP: вертикальный срез (tray + popup + базовые метрики + polling)
 
 **Цель:** собрать минимально рабочий продукт end-to-end: .NET sidecar + Tauri v2 UI + tray, чтобы показать базовые метрики 5h/weekly (weekly = rolling 7 days) и живое обновление.
@@ -112,10 +168,15 @@
 
 ---
 
-## Референсы (аналогичные проекты)
+## Документация и референсы
 
+### Внутренняя документация
+- **[UI/UX Спецификация](../docs/UI-SPECIFICATION.md)** — детальный дизайн интерфейса (иконка, popover, settings, history), дизайн-токены, acceptance criteria
+- **[UI Implementation Track](ui-implementation-tasks.md)** — чек-лист UI компонентов с привязкой к фазам (9 компонентов, 40+ subtasks)
+
+### Аналогичные проекты (UI референсы)
+- **CodexBar** — macOS menubar multi-provider usage tracker *(основной UI референс)*
 - ClaudeBar — macOS menubar usage tracker
-- CodexBar — macOS menubar multi-provider usage tracker
 - CCSeva — menu bar usage для Claude Code
 - CCSeva Windows build/fork — tray usage для Claude
 - Claude Usage Widget — Windows widget/tray для Claude usage

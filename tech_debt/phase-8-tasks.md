@@ -4,6 +4,8 @@
 
 **Количество задач:** 11
 
+✅ **UI Implementation:** [ui-implementation-tasks.md](ui-implementation-tasks.md) — Компонент 9 (Advanced Features: темы, кастомизация, keyboard shortcuts)
+
 ---
 
 ## 1. Конфигурация и настройки для новых возможностей

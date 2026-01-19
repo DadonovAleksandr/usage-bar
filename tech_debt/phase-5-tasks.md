@@ -6,6 +6,8 @@
 
 **Риски/зависимости:** извлечение/валидность cookies, ограничения по rate-limit, изменяемость API провайдера, безопасное хранение credentials.
 
+✅ **UI Implementation:** [ui-implementation-tasks.md](ui-implementation-tasks.md) — Компоненты 6, 8 (Settings full, Multi-Provider view)
+
 ---
 
 ## Список задач
