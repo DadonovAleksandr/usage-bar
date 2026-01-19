@@ -42,16 +42,20 @@ git push origin feature/my-feature
 ```
 usage-bar/
 ├── src/
-│   ├── backend/           # .NET sidecar
-│   │   ├── UsageBar.Api/  # HTTP API
-│   │   ├── UsageBar.Core/ # Бизнес-логика
-│   │   └── UsageBar.Tests/
-│   └── frontend/          # Tauri + Vue
+│   ├── backend/                    # .NET sidecar
+│   │   ├── UsageBar.Api/           # HTTP API + CLI (единый проект для MVP)
+│   │   └── UsageBar.Tests/         # Unit-тесты (NUnit)
+│   └── frontend/                   # Tauri + Vue
 │       ├── src/
 │       └── src-tauri/
-├── docs/                  # Документация
-└── tech_debt/             # Технический долг
+├── docs/                           # Документация
+└── tech_debt/                      # Технический долг
 ```
+
+> **Примечание:** Для MVP используется упрощённая структура (один проект `UsageBar.Api`).
+> В дальнейшем (Фаза 7+) возможно разделение на Clean Architecture слои
+> (`UsageBar.Domain`, `UsageBar.Application`, `UsageBar.Infrastructure`)
+> согласно `docs/ARCHITECTURE.md`.
 
 ## Сборка и запуск
 
