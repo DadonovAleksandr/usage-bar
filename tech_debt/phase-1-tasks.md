@@ -84,6 +84,7 @@ dotnet add src/backend/UsageBar.Api package NLog.Web.AspNetCore
 <!-- Directory.Build.props -->
 <Project>
   <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
     <Version>1.0.0</Version>
     <Authors>UsageBar Team</Authors>
     <Company>UsageBar</Company>
@@ -168,17 +169,29 @@ public static class AppPaths
 ```
 
 ```sql
+-- Широкая таблица (согласовано с ARCHITECTURE.md)
 CREATE TABLE IF NOT EXISTS usage_snapshot (
-  id INTEGER PRIMARY KEY,
-  captured_at TEXT NOT NULL,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   provider TEXT NOT NULL,
   model TEXT NOT NULL,
-  window TEXT NOT NULL,          -- "5h" | "week"
-  used INTEGER NOT NULL,
-  limit INTEGER NOT NULL,
-  reset_at TEXT NOT NULL
+
+  -- Session window (5h)
+  session_used_pct REAL,
+  session_used_tokens INTEGER,
+  session_limit_tokens INTEGER,
+  session_reset_at TEXT,
+
+  -- Weekly window (7d)
+  weekly_used_pct REAL,
+  weekly_used_tokens INTEGER,
+  weekly_limit_tokens INTEGER,
+  weekly_reset_at TEXT,
+
+  updated_at TEXT NOT NULL,
+
+  UNIQUE(provider, model)
 );
-CREATE INDEX IF NOT EXISTS idx_usage_snapshot_time ON usage_snapshot(captured_at);
+CREATE INDEX IF NOT EXISTS idx_usage_snapshot_time ON usage_snapshot(updated_at);
 ```
 
 ```csharp
@@ -294,23 +307,28 @@ var app = builder.Build();
 ```
 
 ```csharp
-// Middleware авторизации по токену
+// Middleware авторизации по токену (Authorization: Bearer)
 var token = Guid.NewGuid().ToString("N");
 app.Use(async (ctx, next) => {
     if (ctx.Request.Path.StartsWithSegments("/health")) { await next(); return; }
-    if (ctx.Request.Headers["X-Usagebar-Token"] != token) { ctx.Response.StatusCode = 401; return; }
+    var authHeader = ctx.Request.Headers.Authorization.FirstOrDefault();
+    if (authHeader == null || !authHeader.StartsWith("Bearer ") || authHeader["Bearer ".Length..] != token)
+    {
+        ctx.Response.StatusCode = 401;
+        return;
+    }
     await next();
 });
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
-app.MapGet("/status", async (IUsageRepository repo) => Results.Ok(await repo.GetLatestAsync()));
-app.MapPost("/refresh", async (RefreshService svc, CancellationToken ct) => {
+app.MapGet("/api/status", async (IUsageRepository repo) => Results.Ok(await repo.GetLatestAsync()));
+app.MapPost("/api/refresh", async (RefreshService svc, CancellationToken ct) => {
     await svc.RefreshAsync(ct);
     return Results.Ok(new { status = "refreshed" });
 });
 
-// Печать порта и токена для Tauri
-Console.WriteLine($"USAGEBAR_PORT={app.Urls.First().Split(':').Last()};TOKEN={token}");
+// Печать порта и токена для Tauri (JSON формат)
+Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { port = int.Parse(app.Urls.First().Split(':').Last()), token }));
 ```
 
 ---
@@ -509,21 +527,19 @@ async fn spawn_sidecar(state: &SidecarState) -> Result<Child, String> {
         .spawn()
         .map_err(|e| e.to_string())?;
 
-    // Парсинг PORT/TOKEN из stdout
+    // Парсинг PORT/TOKEN из stdout (JSON формат: {"port":12345,"token":"abc123"})
     while let Some(event) = rx.recv().await {
         if let CommandEvent::Stdout(line) = event {
-            // Формат: USAGEBAR_PORT=12345;TOKEN=abc123
-            if line.contains("USAGEBAR_PORT=") {
-                let parts: Vec<&str> = line.split(';').collect();
-                for part in parts {
-                    if let Some(port) = part.strip_prefix("USAGEBAR_PORT=") {
-                        *state.port.lock().unwrap() = port.parse().ok();
-                    }
-                    if let Some(token) = part.strip_prefix("TOKEN=") {
-                        *state.token.lock().unwrap() = Some(token.to_string());
-                    }
+            // Парсинг JSON формата
+            if let Ok(config) = serde_json::from_str::<serde_json::Value>(&line) {
+                if let (Some(port), Some(token)) = (
+                    config.get("port").and_then(|v| v.as_u64()),
+                    config.get("token").and_then(|v| v.as_str())
+                ) {
+                    *state.port.lock().unwrap() = Some(port as u16);
+                    *state.token.lock().unwrap() = Some(token.to_string());
+                    break;
                 }
-                break;
             }
         }
     }
@@ -646,8 +662,8 @@ export function useUsageApi() {
 
   async function fetchStatus() {
     try {
-      const response = await fetch(`${apiBaseUrl}/status`, {
-        headers: { 'X-Usagebar-Token': apiToken }
+      const response = await fetch(`${apiBaseUrl}/api/status`, {
+        headers: { 'Authorization': `Bearer ${apiToken}` }
       });
 
       if (!response.ok) {
@@ -670,9 +686,9 @@ export function useUsageApi() {
   }
 
   async function refresh() {
-    await fetch(`${apiBaseUrl}/refresh`, {
+    await fetch(`${apiBaseUrl}/api/refresh`, {
       method: 'POST',
-      headers: { 'X-Usagebar-Token': apiToken }
+      headers: { 'Authorization': `Bearer ${apiToken}` }
     });
     await fetchStatus();
   }
@@ -739,10 +755,10 @@ export function useUsageApi() {
 
 | # | Проверка | Ожидаемый результат |
 |---|----------|---------------------|
-| 1 | `usagebar serve` | Запускается, печатает `USAGEBAR_PORT=...;TOKEN=...` |
+| 1 | `usagebar serve` | Запускается, печатает `{"port":12345,"token":"abc123"}` |
 | 2 | `curl http://127.0.0.1:<port>/health` | Возвращает `{"status":"ok"}` (без токена) |
-| 3 | `curl -H "X-Usagebar-Token: <token>" http://127.0.0.1:<port>/status` | Возвращает JSON со статусом |
-| 4 | `curl http://127.0.0.1:<port>/status` (без токена) | Возвращает 401 Unauthorized |
+| 3 | `curl -H "Authorization: Bearer <token>" http://127.0.0.1:<port>/api/status` | Возвращает JSON со статусом |
+| 4 | `curl http://127.0.0.1:<port>/api/status` (без токена) | Возвращает 401 Unauthorized |
 | 5 | Tauri app запускается | Появляется иконка в tray, окно скрыто |
 | 6 | Клик по tray | Popup открывается рядом с иконкой |
 | 7 | Повторный клик по tray | Popup закрывается |
@@ -762,10 +778,10 @@ export function useUsageApi() {
 # Backend проверки
 usagebar serve &
 sleep 2
-# Парсим PORT и TOKEN из stdout
+# Парсим PORT и TOKEN из stdout (JSON формат)
 curl http://127.0.0.1:$PORT/health
-curl -H "X-Usagebar-Token: $TOKEN" http://127.0.0.1:$PORT/status
-curl http://127.0.0.1:$PORT/status  # должен вернуть 401
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:$PORT/api/status
+curl http://127.0.0.1:$PORT/api/status  # должен вернуть 401
 
 # CLI проверки
 usagebar --show

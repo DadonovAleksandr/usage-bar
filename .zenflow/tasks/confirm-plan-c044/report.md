@@ -220,3 +220,37 @@
 ## Заключение
 
 План разработки UsageBar **готов к реализации** после устранения 4 критичных противоречий (авторизация, stdout формат, SQLite схема, API эндпоинты). Остальные противоречия можно исправить в процессе разработки без блокировки старта.
+
+---
+
+## Внесённые исправления
+
+**Дата:** 2026-01-20
+
+По результатам анализа в документацию внесены следующие исправления:
+
+### 1. `tech_debt/phase-1-tasks.md`
+
+| Изменение | Было | Стало |
+|-----------|------|-------|
+| Авторизация | `X-Usagebar-Token` header | `Authorization: Bearer <token>` |
+| Формат stdout | `USAGEBAR_PORT=...;TOKEN=...` | JSON: `{"port":12345,"token":"abc123"}` |
+| SQLite схема | Узкая таблица с `window` колонкой | Широкая таблица с `session_*`, `weekly_*` колонками |
+| API эндпоинты | `/status`, `/refresh` | `/api/status`, `/api/refresh` |
+| Directory.Build.props | Без TargetFramework | `<TargetFramework>net10.0</TargetFramework>` |
+| Tauri stdout parsing | Plain text parsing | JSON parsing с `serde_json` |
+| Vue API клиент | `X-Usagebar-Token` header | `Authorization: Bearer` header |
+| Smoke-тесты | Устаревшие команды curl | Актуальные команды с `/api/` и `Authorization` |
+
+### 2. `CONTRIBUTING.md`
+
+- Обновлена структура backend: убран несуществующий `UsageBar.Core`
+- Добавлено примечание о MVP-структуре (1 проект) и плане на Clean Architecture (4 проекта)
+
+### 3. `tech_debt/ui-implementation-tasks.md`
+
+- Исправлена некорректная галочка: `[x]` → `[ ]` для "Иконка видна в system tray"
+
+---
+
+**Статус:** Все критичные противоречия устранены. План готов к реализации.

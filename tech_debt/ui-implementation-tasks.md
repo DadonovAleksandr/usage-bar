@@ -620,7 +620,7 @@ function formatCountdown(resetTimestamp: Date): string {
 ## Acceptance Criteria Summary (по компонентам)
 
 ### Tray Icon
-- [x] Иконка видна в system tray
+- [ ] Иконка видна в system tray
 - [ ] Двухполосный прогресс-метр реализован
 - [ ] Цветовые состояния различимы
 - [ ] Tooltip показывает актуальные данные
