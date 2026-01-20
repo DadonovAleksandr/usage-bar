@@ -34,10 +34,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Режимы .NET sidecar
 
-- `usagebar serve` — HTTP API для Tauri UI (выводит port/token в stdout)
+- `usagebar serve` — HTTP API для Tauri UI (выводит JSON в stdout: `{"port":12345,"token":"abc123"}`)
 - `usagebar status` — краткий статус по провайдерам (CLI)
+- `usagebar status --json` — JSON вывод для скриптов
 - `usagebar refresh` — принудительное обновление данных
 - `usagebar --show` — открыть popup (fallback для Linux)
+
+### HTTP API
+
+API использует авторизацию через Bearer токен и `/api/` префикс:
+- `GET /health` — проверка здоровья (без авторизации)
+- `GET /api/status` — текущий статус всех провайдеров
+- `POST /api/refresh` — принудительное обновление данных
+
+Заголовок: `Authorization: Bearer <token>`
 
 ### Расположение данных
 

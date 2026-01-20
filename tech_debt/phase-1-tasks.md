@@ -496,7 +496,7 @@ fn main() {
 Описание: Tauri запускает sidecar, читает stdout, перезапускает при падении.
 
 - [ ] Subtask 10.1: Spawn sidecar с `serve`
-- [ ] Subtask 10.2: Парсинг `USAGEBAR_PORT/TOKEN` из stdout
+- [ ] Subtask 10.2: Парсинг JSON из stdout (`{"port":..., "token":...}`)
 - [ ] Subtask 10.3: Мониторинг процесса и auto-restart с exponential backoff
 - [ ] Subtask 10.4: Tauri command для передачи port/token в Vue
 

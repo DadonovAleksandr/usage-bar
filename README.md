@@ -77,6 +77,20 @@ usagebar status --json
 usagebar doctor
 ```
 
+### HTTP API
+
+API-сервер (запускается через `usagebar serve`) выводит JSON при старте:
+```json
+{"port":12345,"token":"abc123"}
+```
+
+**Эндпоинты:**
+- `GET /health` — проверка здоровья (без авторизации)
+- `GET /api/status` — текущий статус всех провайдеров
+- `POST /api/refresh` — принудительное обновление данных
+
+**Авторизация:** Bearer токен в заголовке `Authorization: Bearer <token>`
+
 ## Конфигурация
 
 Файл конфигурации расположен:

@@ -12,6 +12,15 @@
 - Спецификация архитектуры
 - Документация (README, CONTRIBUTING, CLAUDE.md)
 - План разработки (8 фаз + тестирование)
+- Детальная UI/UX спецификация в стиле CodexBar (glassmorphism, tabs, cost section)
+- UI references с референсами дизайна
+
+### Changed
+- Согласована документация между всеми файлами:
+  - Авторизация: `Authorization: Bearer <token>`
+  - Stdout формат sidecar: JSON `{"port":..., "token":...}`
+  - API эндпоинты: `/api/` префикс
+  - SQLite схема: широкая таблица с `session_*`, `weekly_*` колонками
 
 ---
 
