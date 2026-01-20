@@ -19,7 +19,7 @@
 Перед началом Фазы 3 должны быть готовы:
 - [ ] HTTP endpoint `GET /status` возвращает `UsageSnapshotDto[]` по всем провайдерам
 - [ ] `RefreshService` с методом `RefreshAsync()` и хранением `LastRefreshAt`
-- [ ] SQLite schema для snapshot'ов usage (таблица `usage_snapshots`)
+- [ ] SQLite schema для snapshot'ов usage (таблица `usage_snapshot`)
 - [ ] Базовый tray с popup и auto-close on blur
 - [ ] IPC между Tauri и .NET sidecar работает стабильно
 

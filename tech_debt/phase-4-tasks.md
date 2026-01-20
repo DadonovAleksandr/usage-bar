@@ -22,10 +22,12 @@
 ## Предусловия (из Фаз 1-3)
 
 Перед началом Фазы 4 должны быть готовы:
-- [ ] Таблицы `usage_event` и `usage_snapshots` в SQLite
-- [ ] Инкрементальный импорт событий из логов (Claude/Codex)
+- [ ] Таблица `usage_snapshot` в SQLite (хранит периодические снимки usage)
+- [ ] PollingService сохраняет снапшоты при каждом обновлении
 - [ ] Базовый HTTP API `/status` и контракт `UsageSnapshotDto`
 - [ ] UI popup работает и умеет показывать данные из sidecar
+
+> **Архитектурное решение:** история строится на основе периодических снапшотов из polling (CLI-first подход), а не из JSONL событий. Каждый snapshot сохраняется с timestamp, что позволяет строить временные ряды.
 
 ---
 
@@ -67,12 +69,15 @@ public static IReadOnlyList<DateTimeOffset> BuildBuckets(
 
 **Описание:** завести отдельную таблицу rollup-агрегатов, чтобы не пересчитывать историю целиком на каждый запрос UI.
 
+> **Архитектурное решение:** таблица `usage_snapshot` (из Phase 2) хранит только ПОСЛЕДНИЙ снапшот (UPSERT по provider/model). Для истории используем агрегированную таблицу `usage_rollup`, которая заполняется при каждом polling. Альтернатива — добавить `usage_snapshot_history` для полных снапшотов, но для MVP достаточно rollup.
+
 **Подзадачи:**
 - [ ] Subtask 2.1: Добавить таблицу `usage_rollup` с уникальным ключом `(provider, model, period, bucket_start_utc)`
 - [ ] Subtask 2.2: Индексы для диапазонных запросов (по `bucket_start_utc` и `provider/model`)
 - [ ] Subtask 2.3: Подготовить миграцию/инициализацию БД на старте sidecar
 - [ ] Subtask 2.4: Определить retention policy (например хранить rollup 90 дней)
 - [ ] Subtask 2.5: Реализовать cleanup job для удаления устаревших rollup-записей (по retention policy)
+- [ ] Subtask 2.6: Модифицировать PollingService (Phase 2) для записи в `usage_rollup` при каждом успешном обновлении
 
 **Пример (SQL):**
 ```sql
@@ -94,14 +99,16 @@ CREATE INDEX IF NOT EXISTS idx_usage_rollup_lookup
 
 ### [ ] Task 3 — Реализовать сервис агрегации истории (HistoryAggregationService)
 
-**Описание:** сервис строит buckets и агрегирует `usage_event` в `usage_rollup` (инкрементально), учитывая timezone и выбранный период.
+**Описание:** сервис строит buckets и агрегирует `usage_snapshot` в `usage_rollup` (инкрементально), учитывая timezone и выбранный период.
+
+> **Архитектура:** история строится из периодических снапшотов, сохранённых PollingService. Каждый снапшот содержит `updated_at` timestamp. При агрегации берём последний (или максимальный) снапшот в каждом bucket.
 
 **Подзадачи:**
 - [ ] Subtask 3.1: Рассчитать границы периода (rolling vs calendar)
-- [ ] Subtask 3.2: Преобразовать `usage_event.ts` (UTC) к local time для bucket-границ
-- [ ] Subtask 3.3: Суммировать units по provider/model/bucket
+- [ ] Subtask 3.2: Преобразовать `usage_snapshot.updated_at` (UTC) к local time для bucket-границ
+- [ ] Subtask 3.3: Агрегировать usage по provider/model/bucket (MAX или последний по времени)
 - [ ] Subtask 3.4: Upsert результата в `usage_rollup` (идемпотентно — REPLACE, не +=)
-- [ ] Subtask 3.5: Хранить watermark (last_processed_event_id) для инкрементального пересчёта без дублирования
+- [ ] Subtask 3.5: Хранить watermark (last_processed_snapshot_id) для инкрементального пересчёта без дублирования
 
 **Пример (C#, расчёт bucket-start + upsert):**
 ```csharp
@@ -152,23 +159,24 @@ app.MapGet("/history", async (HistoryQuery query, IHistoryService svc) =>
 
 ### [ ] Task 5 — Интегрировать rollup-обновление в pipeline обновления
 
-**Описание:** после каждого `RefreshAsync()` новые события должны попадать в rollup, чтобы UI получал свежие графики без полного пересчёта.
+**Описание:** после каждого `RefreshAsync()` новые снапшоты должны попадать в rollup, чтобы UI получал свежие графики без полного пересчёта.
 
 **Подзадачи:**
-- [ ] Subtask 5.1: После импорта `usage_event` вызвать `HistoryAggregationService` только для новых диапазонов
-- [ ] Subtask 5.2: Использовать watermark (last_processed_event_id) для определения новых событий вместо временного окна
+- [ ] Subtask 5.1: После сохранения `usage_snapshot` вызвать `HistoryAggregationService` для новых диапазонов
+- [ ] Subtask 5.2: Использовать watermark (last_processed_snapshot_id) для определения новых снапшотов
 - [ ] Subtask 5.3: Добавить фоновый job для периодического reindex/rebuild (если необходимо)
 - [ ] Subtask 5.4: Fallback: при отсутствии watermark — полный пересчёт за retention period
 
 **Пример (C#, вызов в RefreshService):**
 ```csharp
-var importResult = await _eventImporter.ImportAsync(ct);
+// Сохраняем снапшот после polling
+var saveResult = await _snapshotRepo.SaveAsync(snapshot, ct);
 
-// Инкрементальный пересчёт только для новых событий (по watermark)
-if (importResult.NewEventsCount > 0)
+// Инкрементальный пересчёт только для новых снапшотов (по watermark)
+if (saveResult.IsNew)
 {
     await _historyAggregator.RebuildIncrementalAsync(
-        fromEventId: importResult.LastProcessedEventId,
+        fromSnapshotId: saveResult.SnapshotId,
         ct);
 }
 ```
