@@ -97,8 +97,9 @@ Bearer token from Gemini CLI credentials
   - Если OAuth доступен: loopback redirect + PKCE
   - Если только cookies: реализовать по аналогии с CursorProvider
   - Device-code — только как fallback для headless CLI
-- [ ] Subtask 1.4: Зафиксировать набор `AuthState` для OAuth:
+- [ ] Subtask 1.4: Зафиксировать **канонический** набор `AuthState` (используется во всех фазах):
   - `setup_required`, `not_logged_in`, `token_expired`, `token_refresh_failed`, `rate_limited`, `provider_unavailable`, `ok`
+  - **Примечание:** Это единый источник истины для всех провайдеров (Фазы 5, 6, 8)
 - [ ] Subtask 1.5: Описать схему конфигурации (`auth.mode`, `scopes`, `redirect_uri`, `pkce`, `tokenStore`) и user-facing подсказки
 
 **Пример (JSON, конфиг провайдеров OAuth):**
@@ -148,9 +149,11 @@ public enum AuthState
 
 **Описание:** сделать единый механизм хранения/обновления токенов, чтобы не дублировать логику в каждом провайдере.
 
+> **Зависимость от Фазы 5:** Используется `ISecureStorage` (реализован в Task 2 Фазы 5). `ITokenStore` является обёрткой над `ISecureStorage` для OAuth-токенов.
+
 **Подзадачи:**
 - [ ] Subtask 2.1: Описать модель токена (`access_token`, `refresh_token`, `expires_at_utc`, `scope`)
-- [ ] Subtask 2.2: Реализовать `ITokenStore` через **OS keychain** (Keychain / Credential Manager / Secret Service)
+- [ ] Subtask 2.2: Реализовать `ITokenStore` как обёртку над `ISecureStorage` (из Фазы 5)
 - [ ] Subtask 2.3: Фолбек: защищённый JSON-файл (только если keychain недоступен)
 - [ ] Subtask 2.4: Реализовать `OAuthClient` с refresh-логикой, retry/backoff
 - [ ] Subtask 2.5: Маппинг ошибок refresh → `AuthState.TokenRefreshFailed`

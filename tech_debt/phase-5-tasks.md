@@ -94,7 +94,7 @@ Cookie: WorkosCursorSessionToken=...
 **Подзадачи:**
 - [ ] Subtask 1.1: Зафиксировать источник auth для v1.1: **ручной cookie** через UI + опционально импорт из **Copy as cURL**
 - [ ] Subtask 1.2: Определить обязательные cookie-ключи (например `WorkosCursorSessionToken`), закрепить на основе Task 0
-- [ ] Subtask 1.3: Зафиксировать `AuthState` для Cursor: `setup_required`, `not_logged_in`, `token_expired`, `rate_limited`, `provider_unavailable`, `ok`
+- [ ] Subtask 1.3: Использовать **канонический `AuthState`** (определён в Фазе 6): `setup_required`, `not_logged_in`, `token_expired`, `token_refresh_failed`, `rate_limited`, `provider_unavailable`, `ok`. Для Cursor актуальны все кроме `token_refresh_failed` (cookies не refresh'ятся автоматически)
 - [ ] Subtask 1.4: Описать конфиг провайдера Cursor (enabled, endpoint, auth reference)
 - [ ] Subtask 1.5: Явно указать: **поддерживается один профиль/аккаунт**
 - [ ] Subtask 1.6: Описать краткие user-facing подсказки (message/action) для UI и CLI
@@ -137,6 +137,8 @@ public sealed record CursorAuthConfig(
 ### [ ] Task 2 — Реализовать загрузку cookies (Credential Provider) с безопасным хранением
 
 **Описание:** создать компонент, который возвращает валидный cookie header для Cursor, с безопасным хранением и понятными ошибками при отсутствии/просрочке.
+
+> **Каноническое место реализации Secure Storage.** Абстракция `ISecureStorage` и платформенные реализации (`WindowsCredentialStorage`, `LinuxSecretStorage`) создаются здесь и переиспользуются в Фазах 6 и 8.
 
 **Подзадачи:**
 - [ ] Subtask 2.1: Реализовать `ICredentialProvider` для Cursor (`GetCookieAsync`)
@@ -255,7 +257,7 @@ public class RateLimitedException : Exception
 **Подзадачи:**
 - [ ] Subtask 4.1: Зарегистрировать `CursorUsageProvider` в реестре провайдеров
 - [ ] Subtask 4.2: Поддержать `enabled=false` для отключения Cursor
-- [ ] Subtask 4.3: Сохранять snapshot Cursor в `usage_snapshots`
+- [ ] Subtask 4.3: Сохранять snapshot Cursor в `usage_snapshot`
 - [ ] Subtask 4.4: **Решение по истории** (на основе Task 0.4):
   - Если API поддерживает агрегаты → маппить в `usage_rollup`
   - Если API НЕ поддерживает → формировать историю из периодических снапшотов (каждый час)

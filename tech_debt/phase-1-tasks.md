@@ -2,7 +2,7 @@
 
 **Цель:** собрать минимально рабочий продукт end-to-end: .NET sidecar + Tauri v2 UI + tray, чтобы показать базовые метрики 5h/weekly (weekly = rolling 7 days) и живое обновление.
 
-**Результат:** приложение запускается на Windows/Linux, есть tray-иконка и popup; UI показывает базовые метрики (даже если из тестовых/упрощённых источников), есть автообновление 30–300s и ручной refresh с debounce 10s; sidecar сохраняет последние снимки в SQLite; реализован fallback для Linux DE (меню **Open Dashboard** и `usagebar --show` из .NET CLI).
+**Результат:** приложение запускается на Windows/Linux, есть tray-иконка и popup; UI показывает базовые метрики (даже если из тестовых/упрощённых источников), есть автообновление 30–300s и ручной refresh с debounce 10s; sidecar сохраняет последние снимки в SQLite; реализован fallback для Linux DE (меню **Open** и `usagebar --show` из .NET CLI).
 
 **Риски/зависимости:** lifecycle sidecar (spawn/kill/restart), стабильность IPC/HTTP; ограничения tray клика в Linux DE.
 
@@ -387,13 +387,15 @@ if (args.Contains("--show"))
 
 ### [ ] Task 9 — Tauri v2: tray + popup + blur
 
-Описание: клики по tray открывают/закрывают окно, меню "Open Dashboard".
+Описание: клики по tray открывают/закрывают окно, контекстное меню с пунктами для открытия UI и выхода.
 
 - [ ] Subtask 9.0: Инициализация Tauri v2 проекта с Vue + TypeScript
 - [ ] Subtask 9.1: Настройка `tauri.conf.json` (окно, tray, sidecar, permissions)
 - [ ] Subtask 9.2: Трей-иконка с обработчиком клика (toggle)
-- [ ] Subtask 9.3: Контекстное меню с "Open Dashboard" и "Quit"
+- [ ] Subtask 9.3: Контекстное меню с "Open" и "Quit"
 - [ ] Subtask 9.4: Auto-close on blur (WindowEvent::Focused(false))
+
+> **Примечание о меню:** В MVP (Фазы 1-3) пункт меню называется **"Open"** и открывает popup окно. В Фазе 4 появится отдельное Dashboard window, и тогда меню будет расширено: "Open Popup" + "Open Dashboard". Текущее название "Open" выбрано для простоты MVP.
 
 ```bash
 # Инициализация Tauri v2 + Vue
@@ -443,8 +445,8 @@ use tauri::{
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
-            // Контекстное меню
-            let open = MenuItem::with_id(app, "open", "Open Dashboard", true, None::<&str>)?;
+            // Контекстное меню (в MVP: "Open" = popup, в Фазе 4 добавится "Open Dashboard")
+            let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &quit])?;
 
@@ -1102,7 +1104,7 @@ function formatDuration(resetAt: string): string {
 | 6 | Клик по tray | Popup открывается рядом с иконкой |
 | 7 | Повторный клик по tray | Popup закрывается |
 | 8 | Клик вне popup | Popup закрывается (auto-close on blur) |
-| 9 | Контекстное меню → "Open Dashboard" | Popup открывается |
+| 9 | Контекстное меню → "Open" | Popup открывается |
 | 10 | Контекстное меню → "Quit" | Приложение закрывается, sidecar останавливается |
 | 11 | Таблица в popup | Показывает mock-данные (provider/model/5h/week) |
 | 12 | Состояние Loading | Spinner при первой загрузке |

@@ -300,7 +300,7 @@ public async Task Migration_PreservesHistoryData()
 - [ ] Subtask 8.6: `usagebar refresh` меняет `UpdatedAt`
 - [ ] Subtask 8.7: Таймаут и retry при недоступности sidecar (IPC resilience)
 - [ ] Subtask 8.8: Graceful degradation при ошибках IPC — UI показывает cached данные
-- [ ] Subtask 8.9: CLI форматы вывода `--waybar`, `--polybar`, `--i3blocks` валидны
+- [ ] Subtask 8.9: CLI форматы вывода `--waybar`, `--polybar`, `--i3blocks` валидны (**зависит от Фазы 8, Task 7** — форматы реализуются там; тесты условные, пропускаются если форматы не реализованы)
 
 ```bash
 # Пример smoke-интеграции
@@ -323,8 +323,17 @@ public async Task IPC_RetriesOnTimeout()
 }
 
 [Test, Category("Integration")]
+[Description("Зависит от Фазы 8, Task 7. Пропускается если форматы не реализованы.")]
 public void Cli_WaybarFormat_IsValid()
 {
+    // Условный тест — пропускаем если флаг --waybar не поддерживается
+    var helpOutput = RunCli("status", "--help");
+    if (!helpOutput.Contains("--waybar"))
+    {
+        Assert.Ignore("Waybar format not implemented yet (Phase 8, Task 7)");
+        return;
+    }
+
     var output = RunCli("status", "--waybar");
     var waybar = JsonSerializer.Deserialize<WaybarOutput>(output);
 

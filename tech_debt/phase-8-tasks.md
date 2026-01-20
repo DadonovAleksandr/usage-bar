@@ -276,14 +276,16 @@ interval=60
 ## 8. Структурные состояния авторизации в UI
 **Цель:** единый UX для провайдеров с авторизацией.
 
-### 8.1 Ввести модель `AuthState`
-**Описание:** состояния `setup_required`, `not_logged_in`, `token_expired`, `rate_limited`, `provider_unavailable`.
+### 8.1 Использовать канонический `AuthState`
+**Описание:** использовать **единый канонический `AuthState`**, определённый в Фазе 6. Состояния: `setup_required`, `not_logged_in`, `token_expired`, `token_refresh_failed`, `rate_limited`, `provider_unavailable`, `ok`.
+
+> **Примечание:** Канонический `AuthState` определён в Фазе 6 (Task 1.4). Эта задача использует уже реализованную модель.
 
 **Пример (C#):**
 ```csharp
 public enum AuthState
 {
-    Ok, SetupRequired, NotLoggedIn, TokenExpired, RateLimited, ProviderUnavailable
+    Ok, SetupRequired, NotLoggedIn, TokenExpired, TokenRefreshFailed, RateLimited, ProviderUnavailable
 }
 ```
 
@@ -304,33 +306,26 @@ const message = authState === "token_expired" ? "Re-login required" : "Check cre
 ```
 
 ### 8.4 Secure storage для токенов
-**Описание:** безопасное хранение токенов авторизации между сессиями с использованием платформенных механизмов.
+**Описание:** использование secure storage для хранения токенов авторизации между сессиями.
 
-**Платформы:**
-- **Windows:** Windows Credential Manager (DPAPI)
-- **Linux:** libsecret / GNOME Keyring / KWallet
+> **Переиспользование из Фазы 5:** Используется `ISecureStorage` (реализован в Task 2 Фазы 5). Эта задача только расширяет функционал или добавляет UI-интеграцию, без повторной реализации.
 
-**Пример (C#, Windows):**
+**Платформы (реализованы в Фазе 5):**
+- **Windows:** Windows Credential Manager (DPAPI) — `WindowsCredentialStorage`
+- **Linux:** libsecret / GNOME Keyring / KWallet — `LinuxSecretStorage`
+
+**Пример использования:**
 ```csharp
-using System.Security.Cryptography;
-
-public class SecureTokenStore
+// Переиспользование ISecureStorage из Фазы 5
+public class TokenManager
 {
-    public void Save(string provider, string token)
+    private readonly ISecureStorage _storage; // из Фазы 5
+
+    public async Task SaveTokenAsync(string provider, string token, CancellationToken ct)
     {
-        var encrypted = ProtectedData.Protect(
-            Encoding.UTF8.GetBytes(token),
-            null,
-            DataProtectionScope.CurrentUser);
-        // Сохранить encrypted в config или credential manager
+        await _storage.SetAsync($"token:{provider}", token, ct);
     }
 }
-```
-
-**Пример (C#, кросс-платформенный через Keytar/libsecret):**
-```csharp
-// Использовать библиотеку типа Meziantou.Framework.Win32.CredentialManager
-// или вызов libsecret через P/Invoke для Linux
 ```
 
 ---

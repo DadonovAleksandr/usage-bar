@@ -76,9 +76,16 @@ public static IReadOnlyList<DateTimeOffset> BuildBuckets(
 - [ ] Subtask 2.1a: Убедиться, что `usage_snapshot_history` содержит индекс по времени для быстрых выборок
 - [ ] Subtask 2.2: Индексы для диапазонных запросов (по `bucket_start_utc` и `provider/model`)
 - [ ] Subtask 2.3: Подготовить миграцию/инициализацию БД на старте sidecar
-- [ ] Subtask 2.4: Определить retention policy (например хранить rollup 90 дней)
-- [ ] Subtask 2.5: Реализовать cleanup job для удаления устаревших rollup-записей (по retention policy)
+- [ ] Subtask 2.4: Определить retention policy:
+  - `usage_rollup`: хранить 90 дней
+  - `usage_snapshot_history`: хранить 90 дней (синхронно с rollup)
+- [ ] Subtask 2.5: Реализовать cleanup job для удаления устаревших записей (по retention policy):
+  - Очистка `usage_rollup` записей старше 90 дней
+  - Очистка `usage_snapshot_history` записей старше 90 дней
+  - Запускать cleanup при старте sidecar + периодически (раз в сутки)
 - [ ] Subtask 2.6: Модифицировать PollingService (Phase 2) для записи в `usage_rollup` при каждом успешном обновлении
+
+> **⚠️ Рост БД:** без retention policy таблица `usage_snapshot_history` будет расти неограниченно (polling каждые 30-300 секунд = 288-2880 записей/день на провайдер). При retention 90 дней и 2 провайдерах ожидаемый размер: ~500K записей максимум.
 
 **Пример (SQL):**
 ```sql

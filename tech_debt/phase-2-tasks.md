@@ -737,7 +737,15 @@ public class SnapshotNormalizer
 }
 ```
 
-**Конфигурация лимитов (appsettings.json):**
+**Конфигурация лимитов — иерархия источников:**
+
+> **Приоритет конфигурации (от высшего к низшему):**
+> 1. **User config** (`~/.config/usagebar/config.json` на Linux / `%APPDATA%\UsageBar\config.json` на Windows) — переопределения пользователя
+> 2. **appsettings.json** (в репозитории) — дефолтные значения, поставляемые с приложением
+>
+> **Правило:** `appsettings.json` = defaults, user config = override. Приложение загружает оба файла и мержит, user config имеет приоритет.
+
+**Defaults (appsettings.json в репозитории):**
 ```json
 {
   "Limits": {
@@ -755,6 +763,19 @@ public class SnapshotNormalizer
       "Models": {
         "gpt-4.1": { "5h": 1000, "week": 5000 },
         "o3": { "5h": 500, "week": 2500 }
+      }
+    }
+  }
+}
+```
+
+**User override (config.json вне репозитория):**
+```json
+{
+  "Limits": {
+    "ClaudeCode": {
+      "Models": {
+        "claude-sonnet-4": { "5h": 600, "week": 4000 }
       }
     }
   }

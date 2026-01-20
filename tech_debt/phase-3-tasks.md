@@ -534,7 +534,28 @@ public void CalcPercent_WhenNormalCase_ReturnsCorrectPercent()
    - возвращать последние 24h/7d/30d,
    - при отсутствии данных возвращать пустые серии.
 4. Ограничить период (например, максимум 30 дней) для защиты от тяжёлых запросов.
-5. **Примечание:** в Фазе 4 заменить агрегацию на `usage_rollup` (performance).
+
+> **⚠️ Стабильный контракт API:** формат ответа `/api/history` должен быть совместим с Фазой 4 (rollup). В Фазе 4 меняется только источник данных (с on-the-fly агрегации на `usage_rollup`), но **DTO и структура ответа остаются прежними**. Это позволит UI работать без изменений при переходе между фазами.
+
+**Формат ответа (стабильный контракт):**
+```typescript
+interface HistoryResponse {
+  period: 'day' | 'week' | 'month';
+  hasData: boolean;
+  series: HistorySeriesDto[];
+}
+
+interface HistorySeriesDto {
+  provider: string;
+  model: string | null;
+  points: HistoryPointDto[];
+}
+
+interface HistoryPointDto {
+  bucketStart: string;  // ISO 8601 UTC
+  units: number;        // tokens
+}
+```
 
 **Пример (SQL, история):**
 ```sql
@@ -564,14 +585,20 @@ CREATE INDEX IF NOT EXISTS idx_usage_snapshot_history_time
 
 **Подзадачи:**
 1. Добавить в `UsageSnapshotDto`:
-   - `TodayTokens`, `TodayCost`
-   - `Last30DaysTokens`, `Last30DaysCost`
+   - `TodayTokens`, `TodayCost` (nullable)
+   - `Last30DaysTokens`, `Last30DaysCost` (nullable)
 2. Парсить данные о стоимости из CLI (если доступно).
 3. UI компонент `CostSection.vue`:
    - "Today: $X.XX · XK tokens"
    - "Last 30 days: $X.XX · XM tokens"
 4. Форматирование: K/M для токенов, 2 decimal places для $.
 5. Collapsible секция (раскрытие по клику на chevron).
+6. **Fallback при недоступности cost:**
+   - Если CLI не возвращает стоимость — показывать только токены: "Today: XK tokens"
+   - Если токены тоже недоступны — скрывать секцию полностью или показывать "No data"
+   - **Не вводить ценовые таблицы** в MVP (избегаем hard-coded курсов, которые быстро устаревают)
+
+**Примечание:** ценовые данные зависят от провайдера и могут отсутствовать. UI должен gracefully обрабатывать `null` для cost-полей.
 
 **Пример (Vue):**
 ```vue
