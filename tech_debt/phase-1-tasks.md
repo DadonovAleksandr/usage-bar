@@ -634,6 +634,20 @@ async fn sidecar_supervisor(state: SidecarState) {
 - [ ] Subtask 11.12: Компонент `UsageMetrics` (Session + Weekly progress bars)
 - [ ] Subtask 11.13: Состояния UI: loading, error, empty, success
 
+**Subtasks: Локализация (i18n)**
+- [ ] Subtask 11.14: Настройка vue-i18n и структура файлов переводов
+  - Установка `vue-i18n`
+  - Создание директории `src/locales/` с файлами `en.json`, `ru.json`
+  - Конфигурация плагина в `main.ts`
+- [ ] Subtask 11.15: Извлечение всех строк UI в файлы переводов
+  - Заголовки, метки, кнопки
+  - Сообщения состояний (loading, error, empty)
+  - Микротексты (countdown форматы, даты)
+- [ ] Subtask 11.16: Language switcher в Settings/Header
+  - Dropdown или toggle EN/RU
+  - Сохранение preference в localStorage
+  - Автоопределение языка по системным настройкам (fallback: English)
+
 **Примечание:** `CostSection` и `UsageChart` реализуются в **Фазе 3** (см. `tech_debt/phase-3-tasks.md`).
 
 ```ts

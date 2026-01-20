@@ -22,6 +22,7 @@
 - **Popover:** базовые session/weekly блоки с progress bars (Фаза 1), countdown таймеры и **bar chart** (Фаза 3)
 - **Cost Section:** отображение токенов за сегодня и за 30 дней (Фаза 3)
 - **Темы:** Light + Dark с переключением в Settings (в MVP)
+- **Локализация:** поддержка двух языков — English и Русский (в MVP), vue-i18n + JSON файлы переводов
 - **Settings:** секции Providers/Display/Refresh/Notifications/Diagnostics
 - **Dashboard окно:** расширенный интерфейс с детальными графиками и экспортом данных (v1.1)
 - **Design Tokens:** минималистичная цветовая схема, типографика 11-16px, spacing 4-32px, corner radius 4-8px
@@ -42,6 +43,7 @@
 │                     • Tray Icon (базовая)                      │
 │                     • Popover с Provider Tabs (Claude/Codex)   │
 │                     • Design System (токены) + Темы Light/Dark │
+│                     • Локализация (EN/RU) + Language switcher  │
 ├────────────────────────────────────────────────────────────────┤
 │ Фаза 3 (MVP UX)   → Компоненты 4-5                            │
 │                     • Tray Icon (двухполосный индикатор)       │
