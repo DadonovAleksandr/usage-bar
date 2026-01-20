@@ -360,7 +360,7 @@ AuthState MapAuth(HttpStatusCode code) => code switch
 **Подзадачи:**
 - [ ] Subtask 7.1: Зарегистрировать `GeminiUsageProvider` и `ClaudeWebUsageProvider` в реестре
 - [ ] Subtask 7.2: Обновить `/api/status` и DTO (добавить `authState`, `message`, `actions`)
-- [ ] Subtask 7.3: UI: кнопки `Connect Gemini` / `Connect Claude` + отображение ошибок
+- [ ] Subtask 7.3: UI: кнопки `Connect Gemini` / `Connect Claude` + отображение ошибок (**🎨 Использовать:** `frontend-design` skill)
 - [ ] Subtask 7.4: CLI: `usagebar auth gemini|claude` (открыть браузер, показать URL, статус)
 - [ ] Subtask 7.5: Unit-тесты для токен-обновления и маппинга ошибок
 - [ ] Subtask 7.6: Интеграционные тесты с мок-серверами OAuth/usage

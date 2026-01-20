@@ -389,6 +389,8 @@ if (args.Contains("--show"))
 
 Описание: клики по tray открывают/закрывают окно, контекстное меню с пунктами для открытия UI и выхода.
 
+**🎨 Использовать:** `frontend-design` skill
+
 - [ ] Subtask 9.0: Инициализация Tauri v2 проекта с Vue + TypeScript
 - [ ] Subtask 9.1: Настройка `tauri.conf.json` (окно, tray, sidecar, permissions)
 - [ ] Subtask 9.2: Трей-иконка с обработчиком клика (toggle)
@@ -589,6 +591,8 @@ async fn sidecar_supervisor(state: SidecarState) {
 ### [ ] Task 11 — Vue UI: метрики с табами провайдеров + glassmorphism
 
 Описание: UI с табами провайдеров, glassmorphism стилем, progress bars для метрик и поддержкой тем.
+
+**🎨 Использовать:** `frontend-design` skill
 
 📐 **Дизайн-референс:** [UI/UX Спецификация](../docs/UI-SPECIFICATION.md) — см. секции "Popover Window" и "Design Tokens".
 

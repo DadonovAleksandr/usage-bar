@@ -307,6 +307,8 @@ public async Task<IReadOnlyList<HistoryPoint>> GetHistoryFromSnapshotsAsync(
 
 **Описание:** сопоставить ошибки Cursor API с понятными состояниями и показать их в UI/CLI.
 
+**🎨 Использовать:** `frontend-design` skill
+
 **Подзадачи:**
 - [ ] Subtask 5.1: Добавить `AuthState` в `UsageSnapshotDto` (или отдельный `ProviderStatusDto`)
 - [ ] Subtask 5.2: Маппинг HTTP кодов и сетевых ошибок:
@@ -356,6 +358,8 @@ const statusLabel = computed(() => {
 ### [ ] Task 6 — UI диалог подключения Cursor
 
 **Описание:** создать пользовательский интерфейс для подключения Cursor (ввод cookie), чтобы пользователю не нужно было редактировать JSON вручную.
+
+**🎨 Использовать:** `frontend-design` skill
 
 **Подзадачи:**
 - [ ] Subtask 6.1: Создать модальный диалог "Connect Cursor" в Settings

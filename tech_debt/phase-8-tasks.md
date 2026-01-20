@@ -46,6 +46,8 @@ public sealed record TrayConfig
 ### 1.3 Добавить UI-переключатели в настройках
 **Описание:** UI должен сохранять значения в `config.json` через API и показывать текущий выбор.
 
+**🎨 Использовать:** `frontend-design` skill
+
 **Пример (Vue):**
 ```ts
 await api.updateConfig({ tray: { iconStyle: "percent" } });
@@ -55,6 +57,8 @@ await api.updateConfig({ tray: { iconStyle: "percent" } });
 
 ## 2. Стили иконки в трее (mono / percent / icon+percent)
 **Цель:** предоставить пользователю несколько визуальных вариантов иконки.
+
+**🎨 Использовать:** `frontend-design` skill
 
 ### 2.1 Ввести сервис рендера иконки
 **Описание:** единая функция получает `style`, `percent`, `theme`, `dpi`, возвращает PNG/ICO.
@@ -276,6 +280,8 @@ interval=60
 ## 8. Структурные состояния авторизации в UI
 **Цель:** единый UX для провайдеров с авторизацией.
 
+**🎨 Использовать:** `frontend-design` skill
+
 ### 8.1 Использовать канонический `AuthState`
 **Описание:** использовать **единый канонический `AuthState`**, определённый в Фазе 6. Состояния: `setup_required`, `not_logged_in`, `token_expired`, `token_refresh_failed`, `rate_limited`, `provider_unavailable`, `ok`.
 
@@ -332,6 +338,8 @@ public class TokenManager
 
 ## 9. Автообновление приложения (Tauri updater)
 **Цель:** поддержать проверку обновлений и уведомление пользователя.
+
+**🎨 Использовать:** `frontend-design` skill
 
 ### 9.1 Настроить updater в `tauri.conf.json`
 **Описание:** включить updater и указать URL канала (пока плейсхолдер).
@@ -424,6 +432,8 @@ if (shouldUpdate) showUpdateDialog(manifest.version);
 
 ## 10. Локализация (i18n) — расширение
 **Цель:** расширение поддержки локализации (дополнительные языки, lazy loading).
+
+**🎨 Использовать:** `frontend-design` skill
 
 > **Связь с Фазой 1:** базовая локализация (EN/RU) уже реализована в Task 11 (Subtasks 11.14-11.16) Фазы 1:
 > - vue-i18n настроен
@@ -604,6 +614,8 @@ public class LinuxAutoStartManager
 
 ### 11.3 UI-переключатель в настройках
 **Описание:** чекбокс в настройках с вызовом API для изменения автозапуска.
+
+**🎨 Использовать:** `frontend-design` skill
 
 **Пример (Vue):**
 ```vue

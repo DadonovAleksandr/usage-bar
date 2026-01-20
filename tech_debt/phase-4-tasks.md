@@ -199,6 +199,8 @@ if (saveResult.IsNew)
 
 **Описание:** в UI нужен store (Pinia) для загрузки и кеширования истории по выбранному периоду.
 
+**🎨 Использовать:** `frontend-design` skill
+
 **Подзадачи:**
 - [ ] Subtask 6.1: Создать `useHistoryStore` с состояниями `loading/error/data`
 - [ ] Subtask 6.2: Реализовать `fetchHistory(period)` (получает серии по provider)
@@ -235,6 +237,8 @@ export const useHistoryStore = defineStore('history', {
 ### [ ] Task 7 — UI: расширенный график для Dashboard Window
 
 **Описание:** создать расширенную версию графика для Dashboard window с line chart (вместо bar chart в popup), zoom/pan функциональностью и интерактивной легендой.
+
+**🎨 Использовать:** `frontend-design` skill
 
 > **Контекст:** базовый bar chart уже есть в popup (Фаза 3, MVP UX). Здесь реализуется расширенная версия для детального анализа в отдельном окне.
 
@@ -286,6 +290,8 @@ const option = {
 
 **Описание:** добавить панель фильтров в Dashboard window для выбора конкретных провайдеров и моделей.
 
+**🎨 Использовать:** `frontend-design` skill
+
 **Подзадачи:**
 - [ ] Subtask 8.1: Создать компонент `DashboardFilters.vue` с dropdown для provider и model
 - [ ] Subtask 8.2: Получать список доступных providers/models из API (endpoint `/providers` или из `/api/history` metadata)
@@ -314,6 +320,8 @@ const option = {
 
 **Описание:** табличное представление истории снапшотов (polling snapshots) с сортировкой и пагинацией.
 
+**🎨 Использовать:** `frontend-design` skill
+
 **Подзадачи:**
 - [ ] Subtask 9.1: Создать endpoint `/api/snapshots?page=1&limit=50&provider=X&model=Y` для получения history-строк
 - [ ] Subtask 9.2: Создать DTO `UsageSnapshotRowDto` (timestamp, provider, model, sessionPct, weeklyPct, sessionUsedTokens, weeklyUsedTokens)
@@ -336,6 +344,8 @@ app.MapGet("/api/snapshots", async (int page, int limit, string? provider, strin
 ### [ ] Task 10 — Dashboard Window: экспорт данных (CSV/JSON)
 
 **Описание:** добавить возможность экспорта истории (rollup) и snapshot history в файлы CSV и JSON.
+
+**🎨 Использовать:** `frontend-design` skill
 
 **Подзадачи:**
 - [ ] Subtask 10.1: Добавить endpoint `/api/export?format=csv|json&period=month&provider=X`
@@ -362,6 +372,8 @@ public string ToCsv(IEnumerable<UsageSnapshotRowDto> rows)
 ### [ ] Task 11 — Dashboard Window: Tauri интеграция
 
 **Описание:** создать отдельное окно Dashboard в Tauri с корректным lifecycle.
+
+**🎨 Использовать:** `frontend-design` skill
 
 **Подзадачи:**
 - [ ] Subtask 11.1: Настроить webview window в `tauri.conf.json` (dashboard window, resizable, с min size)

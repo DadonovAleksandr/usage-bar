@@ -349,6 +349,8 @@ public void Cli_WaybarFormat_IsValid()
 
 Описание: автоматизированные сценарии, близкие к поведению пользователя, включая специфику Linux DE.
 
+**🎨 Использовать:** `frontend-design` skill
+
 - [ ] Subtask 9.1: Настроить `tauri-driver` + Playwright
 - [ ] Subtask 9.2: Тест открытия/закрытия popup по клику tray
 - [ ] Subtask 9.3: Тест auto-close при потере фокуса
@@ -406,6 +408,8 @@ test('linux fallback: usagebar --show opens popup', async () => {
 ### [ ] Task 11 — Unit-тесты Vue-компонентов (frontend)
 
 Описание: покрытие критичных Vue-компонентов unit-тестами с использованием Vitest и Vue Test Utils.
+
+**🎨 Использовать:** `frontend-design` skill
 
 - [ ] Subtask 11.1: Настроить Vitest + Vue Test Utils в `src/frontend`
 - [ ] Subtask 11.2: Тесты компонента графика (UsageChart) — рендеринг, переключение периодов day/week/month

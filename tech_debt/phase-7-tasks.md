@@ -308,6 +308,8 @@ chmod +x src/frontend/src-tauri/binaries/usagebar-sidecar-x86_64-unknown-linux-g
 ### 4.2 Создать иконки приложения
 **Описание:** подготовить иконки для tray и bundle в требуемых форматах и размерах.
 
+**🎨 Использовать:** `frontend-design` skill
+
 **Структура директории иконок:**
 ```
 src/frontend/src-tauri/icons/
@@ -803,6 +805,8 @@ public class LoggingController : ControllerBase
 ### 9.2 Frontend: создать модуль `logger.ts`
 
 **Описание:** создать TypeScript модуль с классом Logger для отправки логов на сервер.
+
+**🎨 Использовать:** `frontend-design` skill
 
 **Требования:**
 - Singleton-экспорт для удобства использования

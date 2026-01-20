@@ -253,6 +253,8 @@ async function showNotification(decision: NotificationDecision) {
 ### [ ] Task 6 — Реализовать rich tooltip в tray
 **Цель:** tooltip должен включать used/limit, %, reset timers, статус обновления в **едином формате** для всех провайдеров.
 
+**🎨 Использовать:** `frontend-design` skill
+
 **Подзадачи:**
 1. Утвердить единый шаблон строки tooltip и сформировать её на основе snapshot.
 2. Учесть ограничения по ОС:
@@ -289,6 +291,8 @@ await tray.setTooltip(tooltip);
 
 ### [ ] Task 7 — Добавить countdown в popup UI
 **Цель:** показывать оставшееся время до reset 5h/weekly в таблице моделей.
+
+**🎨 Использовать:** `frontend-design` skill
 
 **Подзадачи:**
 1. В UI добавить форматирование `countdown`:
@@ -344,6 +348,8 @@ function formatCountdown(ms: number): string {
 ### [ ] Task 8 — UI-обработка refresh + отображение cooldown
 **Цель:** корректно отображать состояние debounce из backend (backend — единственный источник истины).
 
+**🎨 Использовать:** `frontend-design` skill
+
 **Подзадачи:**
 1. При нажатии "Refresh" отправить запрос в backend.
 2. Обработать ответ `429` с `retryAfterSeconds`:
@@ -393,6 +399,8 @@ const buttonText = computed(() =>
 
 ### [ ] Task 9 — Реализовать индикацию состояния в иконке tray
 **Цель:** визуально показать warning/critical состояние через цвет или badge иконки.
+
+**🎨 Использовать:** `frontend-design` skill
 
 **Подзадачи:**
 1. Подготовить набор иконок:
@@ -583,6 +591,8 @@ CREATE INDEX IF NOT EXISTS idx_usage_snapshot_history_time
 
 **Цель:** показать стоимость использования за сегодня и 30 дней (токены и $).
 
+**🎨 Использовать:** `frontend-design` skill
+
 **Подзадачи:**
 1. Добавить в `UsageSnapshotDto`:
    - `TodayTokens`, `TodayCost` (nullable)
@@ -621,6 +631,8 @@ CREATE INDEX IF NOT EXISTS idx_usage_snapshot_history_time
 ### [ ] Task 14 — Реализовать Bar Chart в popup
 
 **Цель:** показать график использования за день/неделю/месяц прямо в popup.
+
+**🎨 Использовать:** `frontend-design` skill
 
 **Подзадачи:**
 1. Выбрать chart-библиотеку (Chart.js или ECharts) — предпочтительно лёгкую.
