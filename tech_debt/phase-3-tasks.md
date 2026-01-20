@@ -17,11 +17,22 @@
 ## Предусловия (из Фаз 1-2)
 
 Перед началом Фазы 3 должны быть готовы:
+
+**Из Фазы 1 (инфраструктура):**
 - [ ] HTTP endpoint `GET /api/status` возвращает `UsageSnapshotDto[]` по всем провайдерам
 - [ ] `PollingService` с методом `RefreshAsync()` и хранением `LastRefreshAt`
 - [ ] SQLite schema для snapshot'ов usage (таблица `usage_snapshot`)
 - [ ] Базовый tray с popup и auto-close on blur
 - [ ] IPC между Tauri и .NET sidecar работает стабильно
+
+**Из Фазы 2 (реальные данные):**
+- [ ] Claude Code provider работает через CLI (`claude usage`)
+- [ ] Codex CLI provider работает через CLI (`codex usage`)
+- [ ] JSON и Text парсеры корректно извлекают usage/limits
+- [ ] Snapshots сохраняются в SQLite при каждом polling
+- [ ] CLI команда `usagebar status` показывает реальные данные провайдеров
+
+**Верификация:** перед началом Фазы 3 убедиться, что `usagebar status` показывает реальные данные хотя бы от одного провайдера (Claude Code или Codex CLI).
 
 ---
 

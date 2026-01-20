@@ -625,9 +625,10 @@ async fn sidecar_supervisor(state: SidecarState) {
   - Светлый фон с glassmorphism (`rgba(255, 255, 255, 0.85)`)
   - Тёмный текст
   - Адаптированные accent colors
-- [ ] Subtask 11.10: Theme toggle в Settings/Header
-  - Иконка sun/moon
+- [ ] Subtask 11.10: Theme toggle в Header popup
+  - Иконка sun/moon в header (рядом с Language switcher)
   - Сохранение preference в localStorage
+  - **Примечание:** Settings скрыты в MVP, переключатель темы размещается только в Header
 
 **Subtasks: UI Components**
 - [ ] Subtask 11.11: Компонент `ProviderHeader` (email + plan badge)

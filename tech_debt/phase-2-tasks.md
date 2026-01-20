@@ -8,6 +8,21 @@
 
 ---
 
+## Предусловия (из Фазы 1)
+
+Перед началом Фазы 2 должны быть готовы:
+- [ ] Tauri v2 + Vue UI с tray и popup (Task 9-11 из Фазы 1)
+- [ ] .NET sidecar с HTTP API (`/health`, `/api/status`, `/api/refresh`) (Task 7 из Фазы 1)
+- [ ] IPC между Tauri и sidecar работает (Task 10 из Фазы 1)
+- [ ] SQLite schema для snapshot'ов (Task 3 из Фазы 1)
+- [ ] Интерфейс `IUsageProvider` и `FakeProvider` (Task 4 из Фазы 1)
+- [ ] Polling Service с базовым debounce (Task 6 из Фазы 1)
+- [ ] CLI команды `serve`, `status`, `refresh`, `--show` (Task 8 из Фазы 1)
+
+**Верификация:** перед началом Фазы 2 выполнить smoke-тесты из Task 12 Фазы 1.
+
+---
+
 ## Архитектурный подход (CLI-first)
 
 **Основной принцип:** приложение НЕ хранит API keys и НЕ обращается к web API напрямую. Предполагается, что пользователь уже авторизован в CLI (`claude`, `codex`), и эти CLI-инструменты могут отдавать usage.
@@ -1365,9 +1380,11 @@ public class SnapshotNormalizerTests
 
 ---
 
-### [ ] Task 12 — Doctor Command (диагностика binaries и окружения)
+### [ ] Task 12 — Doctor Command (базовая диагностика binaries и окружения)
 
-Описание: команда `usagebar doctor` для проверки доступности CLI и диагностики проблем.
+Описание: команда `usagebar doctor` для проверки доступности CLI и диагностики проблем. Это **базовая версия** doctor для MVP — проверяет только CLI-провайдеры и базовое окружение.
+
+> **Связь с Фазой 8:** расширенная версия doctor (Task 6 в Фазе 8) добавляет проверки auth-состояний для провайдеров с токенами (Cursor, Gemini), проверку tray/DE fallback и другие диагностики.
 
 - [ ] Subtask 12.1: Проверка наличия `claude` и `codex` в PATH
 - [ ] Subtask 12.2: Проверка версий CLI
