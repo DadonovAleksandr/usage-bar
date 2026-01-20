@@ -629,9 +629,9 @@ async fn sidecar_supervisor(state: SidecarState) {
 **Subtasks: UI Components**
 - [ ] Subtask 11.11: Компонент `ProviderHeader` (email + plan badge)
 - [ ] Subtask 11.12: Компонент `UsageMetrics` (Session + Weekly progress bars)
-- [ ] Subtask 11.13: Компонент `CostSection` (стоимость за период)
-- [ ] Subtask 11.14: Компонент `UsageChart` (collapsible bar chart по дням)
-- [ ] Subtask 11.15: Состояния UI: loading, error, empty, success
+- [ ] Subtask 11.13: Состояния UI: loading, error, empty, success
+
+**Примечание:** `CostSection` и `UsageChart` реализуются в **Фазе 3** (см. `tech_debt/phase-3-tasks.md`).
 
 ```ts
 // composables/useSidecar.ts
@@ -785,16 +785,7 @@ export function useUsageApi() {
         :weekly="currentProviderData?.weekly"
       />
 
-      <CostSection
-        :cost="currentProviderData?.cost"
-        :period="currentProviderData?.costPeriod"
-      />
-
-      <UsageChart
-        :data="currentProviderData?.chartData"
-        :collapsed="chartCollapsed"
-        @toggle="chartCollapsed = !chartCollapsed"
-      />
+      <!-- CostSection и UsageChart добавляются в Фазе 3 -->
     </div>
 
     <!-- Footer -->

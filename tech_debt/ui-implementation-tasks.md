@@ -22,11 +22,11 @@
 
 | Фаза | UI Компоненты | Статус |
 |------|---------------|--------|
-| **Фаза 1 (MVP)** | Базовая tray-иконка, Popover с Provider Tabs, Glassmorphism Design System, Темы (Light/Dark/Auto) | [ ] |
+| **Фаза 1 (MVP)** | Базовая tray-иконка, Popover с Provider Tabs, Glassmorphism Design System, Темы (Light/Dark) | [ ] |
 | **Фаза 3 (MVP)** | Rich tooltip, countdown, tray states (OK/Warn/Critical), Cost section, Bar chart (collapsible) | [ ] |
 | **Фаза 4 (v1.1)** | Dashboard window, графики day/week/month, фильтры | [ ] |
 | **Фаза 5-6 (v1.1-1.2)** | Multi-provider view, Settings (full), Diagnostics | [ ] |
-| **Фаза 8 (v1.2+)** | Кастомизация цветов, advanced icon modes | [ ] |
+| **Фаза 8 (v1.2+)** | Кастомизация цветов, advanced icon modes, Auto-theme | [ ] |
 
 ---
 
@@ -324,29 +324,24 @@ WEEKLY (rolling 7 days)
 
 ---
 
-#### [ ] 3.3 Theme Switcher (Auto / Light / Dark)
-- [ ] Auto mode: синхронизация с темой ОС через `prefers-color-scheme`
+#### [ ] 3.3 Theme Switcher (Light / Dark)
 - [ ] Сохранение выбора темы в localStorage / config
 - [ ] Переключение без перезагрузки страницы
 
 **JavaScript:**
 ```typescript
-type Theme = 'auto' | 'light' | 'dark';
+type Theme = 'light' | 'dark';
 
 function applyTheme(theme: Theme) {
-  if (theme === 'auto') {
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
-  } else {
-    document.documentElement.setAttribute('data-theme', theme);
-  }
+  document.documentElement.setAttribute('data-theme', theme);
 }
 ```
 
 **Acceptance Criteria:**
-- Auto mode реагирует на изменение темы ОС
 - Выбранная тема сохраняется между сессиями
 - Переключение мгновенное (< 50ms)
+
+**Примечание:** Auto-theme (системная тема) — в Фазе 8, Компонент 9.4.
 
 ---
 
@@ -785,7 +780,14 @@ function formatCountdown(resetTimestamp: Date): string {
 
 ---
 
-**Примечание:** Темы (Light / Dark / Auto) перенесены в **Компонент 3** (MVP, Фаза 1).
+#### [ ] 9.4 Auto-theme (system)
+- [ ] Режим `auto`: синхронизация с темой ОС через `prefers-color-scheme`
+- [ ] Реакция на смену темы ОС без перезапуска
+- [ ] Конфликт-резолвер: явный Light/Dark переопределяет auto
+
+---
+
+**Примечание:** Light/Dark темы — в **Компоненте 3** (Фаза 1), Auto-theme — в **Компоненте 9** (Фаза 8).
 
 ---
 

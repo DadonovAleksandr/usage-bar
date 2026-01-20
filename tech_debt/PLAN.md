@@ -18,9 +18,9 @@
 - **Glassmorphism дизайн:** полупрозрачный фон с backdrop-blur эффектом, мягкие тени
 - **MVP провайдеры:** Claude Code + Codex CLI (два провайдера)
 - **Provider Tabs:** вкладки вверху popup для переключения между провайдерами (вместо dropdown)
-- **Tray Icon:** двухполосный индикатор (Session top / Weekly bottom), состояния OK/Warning/Critical/Error
-- **Popover:** session/weekly блоки с progress bars, countdown таймерами, **bar chart** (день/неделя/месяц)
-- **Cost Section:** отображение токенов за сегодня и за 30 дней
+- **Tray Icon:** базовая иконка (Фаза 1), двухполосный индикатор и состояния OK/Warning/Critical/Error (Фаза 3)
+- **Popover:** базовые session/weekly блоки с progress bars (Фаза 1), countdown таймеры и **bar chart** (Фаза 3)
+- **Cost Section:** отображение токенов за сегодня и за 30 дней (Фаза 3)
 - **Темы:** Light + Dark с переключением в Settings (в MVP)
 - **Settings:** секции Providers/Display/Refresh/Notifications/Diagnostics
 - **Dashboard окно:** расширенный интерфейс с детальными графиками и экспортом данных (v1.1)
@@ -110,7 +110,7 @@
 
 ## [ ] Фаза 4. Расширенное Dashboard окно (v1.1)
 
-**Цель:** создать отдельное окно Dashboard с расширенной аналитикой и детальными графиками (базовый bar chart уже в popup с MVP).
+**Цель:** создать отдельное окно Dashboard с расширенной аналитикой и детальными графиками (базовый bar chart уже в popup с MVP UX, Фаза 3).
 
 **Результат:** отдельное окно Dashboard с детальными line/area charts, расширенными фильтрами (по провайдерам, периодам, типам метрик), сравнение периодов, экспорт данных в CSV/JSON; история агрегируется и отдаётся API; доступ через меню tray и Settings.
 

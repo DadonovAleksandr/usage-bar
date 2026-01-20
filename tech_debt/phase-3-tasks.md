@@ -1,8 +1,8 @@
 # Фаза 3. MVP: уведомления, tooltip, countdown и дебаунс
 
-**Цель:** довести UX MVP до требований: rich tooltip, countdown, пороговые уведомления и защита от спама.
+**Цель:** довести UX MVP до требований: rich tooltip, countdown, пороговые уведомления, защита от спама и расширение popup (Cost Section + Bar chart).
 
-**Результат:** уведомления на порогах с cooldown; tooltip с used/limit, % и таймерами; ручной refresh с debouncing; индикация состояния в иконке tray.
+**Результат:** уведомления на порогах с cooldown; tooltip с used/limit, % и таймерами; ручной refresh с debouncing и UI-обратной связью; расширенный popup с Cost Section и Bar chart; индикация состояния в иконке tray.
 
 **Риски/зависимости:** различия нотификаций по ОС; корректность расчёта таймеров; UX-поведение popup (auto-close on blur); ограничения tooltip в разных Linux DE.
 
