@@ -581,19 +581,57 @@ async fn sidecar_supervisor(state: SidecarState) {
 
 ---
 
-### [ ] Task 11 — Vue UI: таблица метрик + polling
+### [ ] Task 11 — Vue UI: метрики с табами провайдеров + glassmorphism
 
-Описание: минимальный UI с таблицей, last update, refresh.
+Описание: UI с табами провайдеров, glassmorphism стилем, progress bars для метрик и поддержкой тем.
 
 📐 **Дизайн-референс:** [UI/UX Спецификация](../docs/UI-SPECIFICATION.md) — см. секции "Popover Window" и "Design Tokens".
 
 ✅ **UI Implementation:** [ui-implementation-tasks.md](ui-implementation-tasks.md) — Компоненты 1-3 (Tray базовая, Popover базовая, Design System)
 
+**Subtasks: Core API**
 - [ ] Subtask 11.1: Получение port/token из Tauri через invoke
 - [ ] Subtask 11.2: API клиент с токеном авторизации
 - [ ] Subtask 11.3: Polling (30–300s), ручной refresh
-- [ ] Subtask 11.4: Таблица provider/model + 5h/week
-- [ ] Subtask 11.5: Состояния UI: loading, error, empty, success
+
+**Subtasks: Glassmorphism стиль**
+- [ ] Subtask 11.4: Базовый glassmorphism контейнер
+  - `backdrop-filter: blur(20px)`
+  - Полупрозрачный фон (`rgba(30, 30, 46, 0.85)` для dark theme)
+  - `border-radius: 12px`
+  - Тонкая граница (`border: 1px solid rgba(255, 255, 255, 0.1)`)
+- [ ] Subtask 11.5: CSS-переменные для glassmorphism эффектов
+
+**Subtasks: Provider Tabs**
+- [ ] Subtask 11.6: Компонент `ProviderTabs`
+  - Табы Claude + Codex вверху окна
+  - Активный таб с подсветкой (accent color)
+  - Неактивные табы с приглушённым стилем
+- [ ] Subtask 11.7: Status indicator под каждым табом
+  - Зелёный dot — OK
+  - Жёлтый dot — Warning (>70%)
+  - Красный dot — Critical (>90%)
+  - Серый dot — Offline/Error
+
+**Subtasks: Theme switching**
+- [ ] Subtask 11.8: Dark theme (default)
+  - Тёмный фон с glassmorphism
+  - Светлый текст
+  - Accent colors для метрик
+- [ ] Subtask 11.9: Light theme
+  - Светлый фон с glassmorphism (`rgba(255, 255, 255, 0.85)`)
+  - Тёмный текст
+  - Адаптированные accent colors
+- [ ] Subtask 11.10: Theme toggle в Settings/Header
+  - Иконка sun/moon
+  - Сохранение preference в localStorage
+
+**Subtasks: UI Components**
+- [ ] Subtask 11.11: Компонент `ProviderHeader` (email + plan badge)
+- [ ] Subtask 11.12: Компонент `UsageMetrics` (Session + Weekly progress bars)
+- [ ] Subtask 11.13: Компонент `CostSection` (стоимость за период)
+- [ ] Subtask 11.14: Компонент `UsageChart` (collapsible bar chart по дням)
+- [ ] Subtask 11.15: Состояния UI: loading, error, empty, success
 
 ```ts
 // composables/useSidecar.ts
@@ -698,44 +736,336 @@ export function useUsageApi() {
 ```
 
 ```vue
-<!-- components/UsageTable.vue -->
+<!-- components/AppPopover.vue — главный контейнер с glassmorphism -->
 <template>
-  <!-- Loading state -->
-  <div v-if="uiState === 'loading'" class="loading">
-    <span class="spinner"></span>
-    Loading...
-  </div>
+  <div class="popover-container" :class="theme">
+    <!-- Header с theme toggle -->
+    <header class="popover-header">
+      <h1 class="app-title">UsageBar</h1>
+      <button class="theme-toggle" @click="toggleTheme">
+        <SunIcon v-if="theme === 'dark'" />
+        <MoonIcon v-else />
+      </button>
+    </header>
 
-  <!-- Error state -->
-  <div v-else-if="uiState === 'error'" class="error">
-    <p>{{ error }}</p>
-    <button @click="refresh">Retry</button>
-  </div>
+    <!-- Provider Tabs -->
+    <ProviderTabs
+      :providers="providers"
+      :active-provider="activeProvider"
+      @select="activeProvider = $event"
+    />
 
-  <!-- Empty state -->
-  <div v-else-if="uiState === 'empty'" class="empty">
-    <p>No usage data yet</p>
-    <p class="hint">Usage will appear after first API calls</p>
-  </div>
+    <!-- Loading state -->
+    <div v-if="uiState === 'loading'" class="state-loading">
+      <span class="spinner"></span>
+      <span>Loading...</span>
+    </div>
 
-  <!-- Success state -->
-  <table v-else class="usage-table">
-    <thead>
-      <tr>
-        <th>Provider / Model</th>
-        <th>5h Usage</th>
-        <th>Week Usage</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="model in status?.models" :key="`${model.provider}-${model.model}`">
-        <td>{{ model.provider }} / {{ model.model }}</td>
-        <td>{{ model.window5h.used }} / {{ model.window5h.limit }}</td>
-        <td>{{ model.windowWeek.used }} / {{ model.windowWeek.limit }}</td>
-      </tr>
-    </tbody>
-  </table>
+    <!-- Error state -->
+    <div v-else-if="uiState === 'error'" class="state-error">
+      <p>{{ error }}</p>
+      <button class="btn-retry" @click="refresh">Retry</button>
+    </div>
+
+    <!-- Empty state -->
+    <div v-else-if="uiState === 'empty'" class="state-empty">
+      <p>No usage data yet</p>
+      <p class="hint">Usage will appear after first API calls</p>
+    </div>
+
+    <!-- Success state: Provider content -->
+    <div v-else class="provider-content">
+      <ProviderHeader
+        :email="currentProviderData?.email"
+        :plan="currentProviderData?.plan"
+      />
+
+      <UsageMetrics
+        :session="currentProviderData?.session"
+        :weekly="currentProviderData?.weekly"
+      />
+
+      <CostSection
+        :cost="currentProviderData?.cost"
+        :period="currentProviderData?.costPeriod"
+      />
+
+      <UsageChart
+        :data="currentProviderData?.chartData"
+        :collapsed="chartCollapsed"
+        @toggle="chartCollapsed = !chartCollapsed"
+      />
+    </div>
+
+    <!-- Footer -->
+    <footer class="popover-footer">
+      <span class="last-update">Updated {{ lastUpdateFormatted }}</span>
+      <button class="btn-refresh" @click="refresh" :disabled="isRefreshing">
+        <RefreshIcon :class="{ spinning: isRefreshing }" />
+      </button>
+    </footer>
+  </div>
 </template>
+
+<style>
+/* CSS Variables for theming */
+:root {
+  /* Dark theme (default) */
+  --glass-bg: rgba(30, 30, 46, 0.85);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-blur: 20px;
+  --border-radius: 12px;
+  --text-primary: #cdd6f4;
+  --text-secondary: #a6adc8;
+  --accent-primary: #89b4fa;
+  --accent-success: #a6e3a1;
+  --accent-warning: #f9e2af;
+  --accent-error: #f38ba8;
+}
+
+.light {
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(0, 0, 0, 0.1);
+  --text-primary: #1e1e2e;
+  --text-secondary: #585b70;
+  --accent-primary: #1e66f5;
+  --accent-success: #40a02b;
+  --accent-warning: #df8e1d;
+  --accent-error: #d20f39;
+}
+
+/* Glassmorphism container */
+.popover-container {
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--border-radius);
+  color: var(--text-primary);
+  padding: 16px;
+  width: 360px;
+}
+</style>
+```
+
+```vue
+<!-- components/ProviderTabs.vue -->
+<template>
+  <div class="provider-tabs">
+    <button
+      v-for="provider in providers"
+      :key="provider.id"
+      class="tab"
+      :class="{ active: activeProvider === provider.id }"
+      @click="$emit('select', provider.id)"
+    >
+      <span class="tab-name">{{ provider.name }}</span>
+      <span
+        class="status-dot"
+        :class="getStatusClass(provider.status)"
+      ></span>
+    </button>
+  </div>
+</template>
+
+<script setup lang="ts">
+type ProviderStatus = 'ok' | 'warning' | 'critical' | 'offline';
+
+interface Provider {
+  id: string;
+  name: string;
+  status: ProviderStatus;
+}
+
+defineProps<{
+  providers: Provider[];
+  activeProvider: string;
+}>();
+
+defineEmits<{
+  select: [providerId: string];
+}>();
+
+function getStatusClass(status: ProviderStatus): string {
+  return {
+    ok: 'status-ok',
+    warning: 'status-warning',
+    critical: 'status-critical',
+    offline: 'status-offline',
+  }[status];
+}
+</script>
+
+<style scoped>
+.provider-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tab {
+  flex: 1;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.tab.active {
+  background: rgba(137, 180, 250, 0.15);
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.status-ok { background: var(--accent-success); }
+.status-warning { background: var(--accent-warning); }
+.status-critical { background: var(--accent-error); }
+.status-offline { background: var(--text-secondary); }
+</style>
+```
+
+```vue
+<!-- components/UsageMetrics.vue -->
+<template>
+  <div class="usage-metrics">
+    <!-- Session (5h) progress -->
+    <div class="metric">
+      <div class="metric-header">
+        <span class="metric-label">Session (5h)</span>
+        <span class="metric-value">{{ session.usedPct }}%</span>
+      </div>
+      <div class="progress-bar">
+        <div
+          class="progress-fill"
+          :class="getProgressClass(session.usedPct)"
+          :style="{ width: `${session.usedPct}%` }"
+        ></div>
+      </div>
+      <div class="metric-details">
+        <span>{{ formatTokens(session.used) }} / {{ formatTokens(session.limit) }}</span>
+        <span class="reset-time">Resets in {{ formatDuration(session.resetAt) }}</span>
+      </div>
+    </div>
+
+    <!-- Weekly progress -->
+    <div class="metric">
+      <div class="metric-header">
+        <span class="metric-label">Weekly</span>
+        <span class="metric-value">{{ weekly.usedPct }}%</span>
+      </div>
+      <div class="progress-bar">
+        <div
+          class="progress-fill"
+          :class="getProgressClass(weekly.usedPct)"
+          :style="{ width: `${weekly.usedPct}%` }"
+        ></div>
+      </div>
+      <div class="metric-details">
+        <span>{{ formatTokens(weekly.used) }} / {{ formatTokens(weekly.limit) }}</span>
+        <span class="reset-time">Resets in {{ formatDuration(weekly.resetAt) }}</span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+interface UsageWindow {
+  usedPct: number;
+  used: number;
+  limit: number;
+  resetAt: string;
+}
+
+defineProps<{
+  session: UsageWindow;
+  weekly: UsageWindow;
+}>();
+
+function getProgressClass(pct: number): string {
+  if (pct >= 90) return 'progress-critical';
+  if (pct >= 70) return 'progress-warning';
+  return 'progress-ok';
+}
+
+function formatTokens(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(0)}K`;
+  return n.toString();
+}
+
+function formatDuration(resetAt: string): string {
+  const ms = new Date(resetAt).getTime() - Date.now();
+  const hours = Math.floor(ms / 3600000);
+  const minutes = Math.floor((ms % 3600000) / 60000);
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
+}
+</script>
+
+<style scoped>
+.usage-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.metric-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.metric-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.metric-value {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.progress-bar {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.progress-ok { background: var(--accent-success); }
+.progress-warning { background: var(--accent-warning); }
+.progress-critical { background: var(--accent-error); }
+
+.metric-details {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+</style>
 ```
 
 ---

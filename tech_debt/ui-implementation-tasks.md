@@ -2,7 +2,7 @@
 
 **Статус:** активный параллельный трек
 **UI Спецификация:** [docs/UI-SPECIFICATION.md](../docs/UI-SPECIFICATION.md)
-**UI Референс:** [CodexBar by steipete](https://github.com/steipete/CodexBar)
+**UI Референсы:** [docs/ui-references/README.md](../docs/ui-references/README.md) | [CodexBar by steipete](https://github.com/steipete/CodexBar)
 
 ---
 
@@ -22,11 +22,11 @@
 
 | Фаза | UI Компоненты | Статус |
 |------|---------------|--------|
-| **Фаза 1 (MVP)** | Базовая tray-иконка, простой popover, таблица метрик | [ ] |
-| **Фаза 3 (MVP)** | Rich tooltip, countdown, tray states (OK/Warn/Critical) | [ ] |
+| **Фаза 1 (MVP)** | Базовая tray-иконка, Popover с Provider Tabs, Glassmorphism Design System, Темы (Light/Dark/Auto) | [ ] |
+| **Фаза 3 (MVP)** | Rich tooltip, countdown, tray states (OK/Warn/Critical), Cost section, Bar chart (collapsible) | [ ] |
 | **Фаза 4 (v1.1)** | Dashboard window, графики day/week/month, фильтры | [ ] |
 | **Фаза 5-6 (v1.1-1.2)** | Multi-provider view, Settings (full), Diagnostics | [ ] |
-| **Фаза 8 (v1.2+)** | Темы, кастомизация, advanced icon modes | [ ] |
+| **Фаза 8 (v1.2+)** | Кастомизация цветов, advanced icon modes | [ ] |
 
 ---
 
@@ -84,21 +84,28 @@
 **Фаза:** 1 (MVP)
 **Приоритет:** 🔴 MVP Critical
 **Файлы:** `src/frontend/src/components/Popover.vue`, `src/frontend/src/views/PopoverView.vue`
+**UI Референс:** [docs/ui-references/README.md](../docs/ui-references/README.md)
 
 ### Задачи реализации
 
-#### [ ] 2.1 Базовая структура окна
+#### [ ] 2.1 Базовая структура окна с Glassmorphism
 - [ ] Фиксированная ширина 320px
-- [ ] Динамическая высота (min 240px)
-- [ ] Corner radius 8px
+- [ ] Динамическая высота (min 280px)
+- [ ] Corner radius 12px
 - [ ] Padding 16px
-- [ ] Секции: Header / Content / Footer
+- [ ] **Glassmorphism стиль:**
+  - backdrop-filter: blur(20px)
+  - Background: rgba с transparency (dark: rgba(30, 30, 30, 0.85), light: rgba(255, 255, 255, 0.85))
+  - Subtle border: 1px solid rgba(255, 255, 255, 0.1)
+  - Box shadow для depth
+- [ ] Секции: Provider Tabs / Provider Header / Content / Footer
 
 **Структура:**
 ```vue
 <template>
-  <div class="popover-container">
-    <PopoverHeader />
+  <div class="popover-container glassmorphism">
+    <ProviderTabs />      <!-- Новое: табы вверху -->
+    <ProviderHeader />    <!-- Новое: email + plan -->
     <PopoverContent />
     <PopoverFooter />
   </div>
@@ -106,50 +113,80 @@
 ```
 
 **Acceptance Criteria:**
-- Окно корректно рендерится с заданными размерами
+- Glassmorphism эффект работает на Windows и Linux
+- Fallback для систем без поддержки backdrop-filter
 - Секции визуально разделены (border/spacing)
 
 ---
 
-#### [ ] 2.2 Header: название + update indicator
-- [ ] Название приложения + иконка (14px font, semibold)
+#### [ ] 2.2 Provider Tabs (вместо dropdown)
+- [ ] Горизонтальные табы в верхней части popover
+- [ ] MVP: только Claude + Codex табы
+- [ ] Активный таб выделен (подчёркивание или фон)
+- [ ] Иконки провайдеров рядом с названием (16×16px)
+- [ ] Плавный переход при смене таба (200ms)
+- [ ] Disabled state для недоступных провайдеров (серый, курсор not-allowed)
+
+**Макет:**
+```
+┌──────────────────────────────────────┐
+│  [Claude]  [Codex]                   │
+│     ▔▔▔▔▔▔                           │
+└──────────────────────────────────────┘
+```
+
+**Acceptance Criteria:**
+- Табы переключаются без задержек
+- Активный таб визуально выделен
+- При добавлении нового провайдера — новый таб автоматически
+
+---
+
+#### [ ] 2.3 Provider Header (email + plan)
+- [ ] Email пользователя (или username)
+- [ ] План подписки (Free / Pro / Team)
 - [ ] Update timestamp: "Updated just now / 2m ago" (11px, secondary)
 - [ ] Опциональный spinner при обновлении
 
 **Макет:**
 ```
 ┌──────────────────────────────────────┐
-│ 📊 UsageBar          [⟳] Updated now │
+│ user@example.com           Pro Plan  │
+│ Updated 2m ago                  [⟳]  │
 └──────────────────────────────────────┘
 ```
 
 **Acceptance Criteria:**
+- Email корректно отображается (truncate если длинный)
+- Plan badge с соответствующим цветом
 - Timestamp обновляется в реальном времени
-- Spinner показывается только во время refresh
-- Текст "Updated Xm ago" форматируется корректно
 
 ---
 
-#### [ ] 2.3 Content: таблица метрик (single provider)
-- [ ] Таблица с колонками: Provider / Model / Session / Weekly
-- [ ] Данные из API `/status`
+#### [ ] 2.4 Content: метрики выбранного провайдера
+- [ ] Данные из API `/status` для активного таба
 - [ ] Состояния: Loading / Empty / Error / Success
 - [ ] Форматирование чисел: K/M формат (1.2K, 50K)
+- [ ] Session и Weekly метрики с progress bars
 
 **Пример данных:**
-| Provider | Model | Session | Weekly |
-|----------|-------|---------|--------|
-| Claude Code | sonnet | 3.8K / 5K | 42K / 50K |
+```
+SESSION (5-hour window)
+████████████░░░░░░░░░░░░ 3.8K / 5K
+
+WEEKLY (rolling 7 days)
+███████████████████░░░░░ 42K / 50K
+```
 
 **Acceptance Criteria:**
-- Таблица корректно отображает данные от 1 до N провайдеров
 - Loading state показывает skeleton/spinner
 - Error state показывает понятное сообщение
 - Числа форматируются с K/M суффиксами
+- Progress bars цветовые по состоянию (ok/warning/critical)
 
 ---
 
-#### [ ] 2.4 Footer: базовые действия
+#### [ ] 2.5 Footer: базовые действия
 - [ ] Кнопка "Refresh" (manual update)
 - [ ] Кнопка "Settings" (открывает Settings window)
 - [ ] Кнопка "Quit" (выход из приложения)
@@ -169,37 +206,60 @@
 
 ---
 
-### Отложено на Фазу 3-4
-- Provider selector (dropdown)
-- Progress bars (визуальные полоски вместо текста)
+### Отложено на Фазу 3
+- Cost section (токены за сегодня и 30 дней)
+- Bar chart (collapsible)
 - Countdown таймеры "Resets in 2h 14m"
-- Компактный multi-provider view
+
+### Отложено на Фазу 5
+- Дополнительные провайдеры (Cursor, Gemini)
 
 ---
 
-## [ ] Компонент 3: Design System (базовые токены)
+## [ ] Компонент 3: Design System (базовые токены + темы)
 
 **Фаза:** 1 (MVP)
 **Приоритет:** 🔴 MVP Critical
-**Файлы:** `src/frontend/src/styles/tokens.css`, `src/frontend/src/styles/global.css`
+**Файлы:** `src/frontend/src/styles/tokens.css`, `src/frontend/src/styles/themes.css`, `src/frontend/src/styles/global.css`
+**UI Референс:** [docs/ui-references/README.md](../docs/ui-references/README.md)
 
 ### Задачи реализации
 
-#### [ ] 3.1 CSS переменные (design tokens)
+#### [ ] 3.1 CSS переменные (design tokens) — Dark Theme (default)
 - [ ] Colors: primary, status (ok/warning/critical/error), text, backgrounds
 - [ ] Typography: font sizes (11-16px), weights, line-heights
 - [ ] Spacing: 4px increments (4, 8, 12, 16, 20, 24, 32)
 - [ ] Components: border-radius, shadows, transitions
+- [ ] **Glassmorphism variables** (backdrop-blur, transparency)
 
 **Файл: `tokens.css`**
 ```css
 :root {
+  /* === DARK THEME (default) === */
+
   /* Colors */
-  --primary: #2563eb;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
   --status-ok: #10b981;
   --status-warning: #f59e0b;
   --status-critical: #ef4444;
   --status-error: #6b7280;
+
+  /* Text */
+  --text-primary: rgba(255, 255, 255, 0.95);
+  --text-secondary: rgba(255, 255, 255, 0.65);
+  --text-muted: rgba(255, 255, 255, 0.45);
+
+  /* Backgrounds */
+  --bg-primary: rgba(30, 30, 30, 0.85);
+  --bg-secondary: rgba(45, 45, 45, 0.6);
+  --bg-hover: rgba(255, 255, 255, 0.08);
+  --bg-active: rgba(255, 255, 255, 0.12);
+
+  /* Glassmorphism */
+  --glass-blur: 20px;
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 
   /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;
@@ -218,33 +278,94 @@
   --spacing-8: 32px;
 
   /* Components */
-  --border-radius: 8px;
-  --border-radius-sm: 4px;
+  --border-radius: 12px;
+  --border-radius-sm: 6px;
+  --border-radius-xs: 4px;
   --transition: 200ms ease-in-out;
 }
 ```
 
 **Acceptance Criteria:**
 - Все компоненты используют CSS переменные (не хардкод)
+- Glassmorphism эффект работает корректно
 - Изменение токена глобально обновляет весь UI
-- Токены соответствуют спецификации
 
 ---
 
-#### [ ] 3.2 Базовые компоненты (buttons, badges)
+#### [ ] 3.2 Light Theme tokens
+- [ ] Инверсия цветов для светлой темы
+- [ ] Адаптация glassmorphism для light mode
+- [ ] Корректные контрасты текста
+
+**Файл: `themes.css`**
+```css
+[data-theme="light"] {
+  /* Text */
+  --text-primary: rgba(0, 0, 0, 0.9);
+  --text-secondary: rgba(0, 0, 0, 0.6);
+  --text-muted: rgba(0, 0, 0, 0.4);
+
+  /* Backgrounds */
+  --bg-primary: rgba(255, 255, 255, 0.85);
+  --bg-secondary: rgba(240, 240, 240, 0.6);
+  --bg-hover: rgba(0, 0, 0, 0.05);
+  --bg-active: rgba(0, 0, 0, 0.08);
+
+  /* Glassmorphism (light) */
+  --glass-border: rgba(0, 0, 0, 0.08);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+}
+```
+
+**Acceptance Criteria:**
+- Light theme читаемая и контрастная
+- Glassmorphism работает в light mode
+- Плавный переход между темами
+
+---
+
+#### [ ] 3.3 Theme Switcher (Auto / Light / Dark)
+- [ ] Auto mode: синхронизация с темой ОС через `prefers-color-scheme`
+- [ ] Сохранение выбора темы в localStorage / config
+- [ ] Переключение без перезагрузки страницы
+
+**JavaScript:**
+```typescript
+type Theme = 'auto' | 'light' | 'dark';
+
+function applyTheme(theme: Theme) {
+  if (theme === 'auto') {
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', theme);
+  }
+}
+```
+
+**Acceptance Criteria:**
+- Auto mode реагирует на изменение темы ОС
+- Выбранная тема сохраняется между сессиями
+- Переключение мгновенное (< 50ms)
+
+---
+
+#### [ ] 3.4 Базовые компоненты (buttons, badges)
 - [ ] Button component (primary, secondary, ghost variants)
-- [ ] Badge component (status indicators)
+- [ ] Badge component (status indicators, plan badges)
 - [ ] Skeleton loader (для loading states)
+- [ ] Tab component (для Provider Tabs)
 
 **Файлы:**
 - `src/frontend/src/components/ui/Button.vue`
 - `src/frontend/src/components/ui/Badge.vue`
 - `src/frontend/src/components/ui/Skeleton.vue`
+- `src/frontend/src/components/ui/Tab.vue`
 
 **Acceptance Criteria:**
 - Компоненты переиспользуются во всём приложении
 - Hover/Active/Disabled состояния работают корректно
-- Соответствие дизайн-токенам
+- Соответствие дизайн-токенам и glassmorphism стилю
 
 ---
 
@@ -394,6 +515,59 @@ function formatCountdown(resetTimestamp: Date): string {
 - Блоки визуально разделены (spacing 16px)
 - Прогресс-бары и текст выровнены
 - Responsive: корректно отображается на разных DPI
+
+---
+
+#### [ ] 5.4 Cost Section (токены за период)
+- [ ] Секция "Cost" под usage метриками
+- [ ] Показатели:
+  - Токены за сегодня (Today)
+  - Токены за 30 дней (30 Days)
+- [ ] Форматирование чисел: K/M формат
+- [ ] Subtle separator от usage секции
+
+**Макет:**
+```
+┌──────────────────────────────────────┐
+│ COST                                 │
+│ Today: 12.4K tokens                  │
+│ 30 Days: 847K tokens                 │
+└──────────────────────────────────────┘
+```
+
+**Acceptance Criteria:**
+- Cost данные из API (если доступны)
+- Graceful fallback если данные недоступны ("N/A")
+- Визуально отделена от usage секции
+
+---
+
+#### [ ] 5.5 Bar Chart (collapsible)
+- [ ] Сворачиваемая секция с графиком использования
+- [ ] Переключатель периода: Day / Week / Month (segmented control)
+- [ ] Bar chart (вертикальные столбцы)
+- [ ] X-axis: временные метки (часы/дни)
+- [ ] Y-axis: usage (автомасштабирование)
+- [ ] Состояние collapsed/expanded сохраняется
+
+**Макет:**
+```
+┌──────────────────────────────────────┐
+│ USAGE HISTORY                  [▼]   │
+├──────────────────────────────────────┤
+│ [Day] [Week] [Month]                 │
+│                                      │
+│ ▌▌ ▌▌▌▌▌  ▌▌▌▌▌▌▌▌  ▌▌▌▌▌           │
+│ ▌▌▌▌▌▌▌▌  ▌▌▌▌▌▌▌▌  ▌▌▌▌▌▌▌▌        │
+│ Mo Tu We Th Fr Sa Su                 │
+└──────────────────────────────────────┘
+```
+
+**Acceptance Criteria:**
+- Chart загружается быстро (< 300ms)
+- Переключение периодов мгновенное
+- Collapse/expand анимация плавная (200ms)
+- На маленьком экране chart адаптируется
 
 ---
 
@@ -592,28 +766,26 @@ function formatCountdown(resetTimestamp: Date): string {
 
 ### Задачи реализации
 
-#### [ ] 9.1 Темы (Light / Dark / Auto)
-- [ ] Theme switcher в Settings
-- [ ] CSS переменные для light/dark режимов
-- [ ] Auto mode: синхронизация с темой ОС
-
----
-
-#### [ ] 9.2 Кастомизация цветов
+#### [ ] 9.1 Кастомизация цветов
 - [ ] Color pickers для status colors
 - [ ] Preview изменений в реальном времени
+- [ ] Сохранение кастомных цветов в config
 
 ---
 
-#### [ ] 9.3 Advanced Icon Mode
+#### [ ] 9.2 Advanced Icon Mode
 - [ ] Брендовые иконки вместо progress bars
 - [ ] Процентная метка рядом с иконкой
 
 ---
 
-#### [ ] 9.4 Keyboard Shortcuts
+#### [ ] 9.3 Keyboard Shortcuts
 - [ ] Global hotkey для открытия popover
 - [ ] Keyboard navigation внутри popover (Tab, Enter, Escape)
+
+---
+
+**Примечание:** Темы (Light / Dark / Auto) перенесены в **Компонент 3** (MVP, Фаза 1).
 
 ---
 
@@ -666,11 +838,11 @@ function formatCountdown(resetTimestamp: Date): string {
 
 | Основная фаза | UI Tasks | Чек-лист компонентов |
 |---------------|----------|----------------------|
-| Фаза 1 (MVP) | Компоненты 1-3 | Tray (базовая), Popover (базовая), Design System |
-| Фаза 3 (MVP UX) | Компоненты 4-5 | Tray (advanced), Popover (enhanced) |
+| Фаза 1 (MVP) | Компоненты 1-3 | Tray (базовая), Popover (Provider Tabs + Glassmorphism), Design System + Темы |
+| Фаза 3 (MVP UX) | Компоненты 4-5 | Tray (advanced), Popover (enhanced + Cost + Chart) |
 | Фаза 4 (v1.1) | Компонент 7 | History/Dashboard |
 | Фаза 5-6 (v1.1-1.2) | Компоненты 6, 8 | Settings, Multi-Provider |
-| Фаза 8 (v1.2+) | Компонент 9 | Advanced Features |
+| Фаза 8 (v1.2+) | Компонент 9 | Кастомизация, Advanced Icons |
 
 ---
 
@@ -680,8 +852,10 @@ function formatCountdown(resetTimestamp: Date): string {
 
 2. **Итеративность**: начинаем с базовых версий (Фаза 1), затем улучшаем (Фаза 3+).
 
-3. **CodexBar как эталон**: при неясностях — смотрим на [CodexBar UI](https://github.com/steipete/CodexBar).
+3. **UI Референсы**: при неясностях — смотрим на [docs/ui-references/README.md](../docs/ui-references/README.md) и [CodexBar UI](https://github.com/steipete/CodexBar).
 
 4. **Кроссплатформенность**: тестировать на Windows И Linux на каждом этапе.
 
-5. **Accessibility**: keyboard navigation и screen reader support — в Post-MVP (Фаза 8).
+5. **Glassmorphism**: использовать backdrop-filter с fallback для старых систем.
+
+6. **Accessibility**: keyboard navigation и screen reader support — в Post-MVP (Фаза 8).

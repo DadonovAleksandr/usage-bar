@@ -1,8 +1,9 @@
 # UI/UX Спецификация — UsageBar
 
-**Версия:** 1.0
-**Дата:** 2026-01-19
+**Версия:** 1.1
+**Дата:** 2026-01-20
 **UI Референс:** [CodexBar by steipete](https://github.com/steipete/CodexBar)
+**Визуальные референсы:** [docs/ui-references/](ui-references/README.md)
 
 ---
 
@@ -106,118 +107,216 @@ Click to refresh
 
 **Размеры:**
 - Ширина: 320px (fixed)
-- Высота: динамическая (min 240px, max 600px)
-- Corner radius: 8px
-- Padding: 16px
+- Высота: динамическая (min 280px, max 650px)
+- Corner radius: 12px
+- Padding: 12px
 
-**Секции:**
-1. Header (фиксированный)
-2. Content (scrollable)
-3. Footer actions (фиксированный)
+**Визуальный стиль:**
+- Glassmorphism: `backdrop-filter: blur(20px) saturate(180%)`
+- Полупрозрачный фон
+- Subtle shadow для глубины
 
-### 2.2 Header
+**Секции (сверху вниз):**
+1. Provider Tabs (фиксированный)
+2. Provider Header
+3. Usage Metrics (scrollable)
+4. Cost Section (collapsible)
+5. Usage Chart (collapsible)
+6. Actions Menu
+7. Footer (Settings/About/Quit)
+
+### 2.2 Provider Tabs
 
 ```
-┌──────────────────────────────────────┐
-│ 📊 UsageBar          [⟳] Updated now │
-│                                      │
-│ [All Providers ▼]                    │
-└──────────────────────────────────────┘
+┌─────────────────────────────────────────────┐
+│  [🔲 Codex]  [✨ Claude*]  [▢ Cursor]  ...  │
+│     ▬           ▬▬▬▬         ▬              │  ← Status indicators
+└─────────────────────────────────────────────┘
+```
+
+**MVP: только Claude и Codex**
+
+**Компоненты:**
+- **Tab item:** иконка (20×20px) + название (12px)
+- **Active state:** заливка `--bg-tab-active`, тень
+- **Status indicator:** цветная линия под табом (2px)
+  - Зелёный: OK
+  - Жёлтый: Warning
+  - Красный: Critical
+  - Серый: Error/Unavailable
+
+**Поведение:**
+- Клик переключает активного провайдера
+- Горизонтальный скролл при > 4 провайдеров
+- Неактивные табы: полупрозрачные
+
+**Spacing:**
+- Tab padding: 8px 12px
+- Gap между табами: 4px
+- Margin bottom: 12px
+
+### 2.3 Provider Header
+
+```
+┌─────────────────────────────────────────────┐
+│  Claude                    user@email.com   │
+│  Updated just now                      Max  │
+└─────────────────────────────────────────────┘
 ```
 
 **Компоненты:**
-- **App name + icon** (левый угол, 14px font, semibold)
-- **Update indicator** (правый угол, 11px, secondary color)
+- **Provider name** (14px, semibold, --text-primary)
+- **Account email** (12px, --text-secondary, right-aligned)
+- **Update status** (11px, --text-muted)
   - "Updated just now"
   - "Updated 2m ago"
   - "Updating..." (+ spinner)
-- **Provider selector** (dropdown/segmented control)
-  - "All Providers"
-  - Список активных провайдеров с иконками
+- **Plan badge** (11px, --text-secondary)
+  - "Max", "Pro", "Free"
 
 **Spacing:**
-- Padding: 12px horizontal, 10px vertical
-- Gap между элементами: 8px
+- Padding: 0 0 8px 0
+- Border-bottom: 1px solid --border-color
 
-### 2.3 Content — Single Provider View
+### 2.4 Usage Metrics
 
 ```
-┌──────────────────────────────────────┐
-│ Claude Code                    [•OK] │
-├──────────────────────────────────────┤
-│ SESSION (5-hour window)              │
-│ ████████████░░░░░░░░░░░░ 3.8K / 5K  │
-│ Resets in 1h 24m                     │
-│                                      │
-│ WEEKLY (rolling 7 days)              │
-│ ███████████████████░░░░░ 42K / 50K  │
-│ Resets in 3d 12h                     │
-└──────────────────────────────────────┘
+┌─────────────────────────────────────────────┐
+│  Session                                    │
+│  ████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░  │
+│  15% used                    Resets in 1h 23m│
+├─────────────────────────────────────────────┤
+│  Weekly                                     │
+│  ████████████████████████░░░░░░░░░░░░░░░░  │
+│  46% used                    Resets in 2d 1h│
+│  Pace: Behind (-42%) · Lasts to reset       │
+└─────────────────────────────────────────────┘
 ```
 
-**Структура карточки провайдера:**
+**Session Block:**
+- **Label:** "Session" (13px, --text-primary, medium)
+- **Progress bar:**
+  - Высота: 6px
+  - Border-radius: 3px (полностью скруглённый)
+  - Fill color: динамический по уровню (--progress-ok/warning/critical)
+  - Background: --bg-progress
+- **Usage text:** "X% used" (12px, --text-secondary)
+- **Reset timer:** "Resets in Xh Xm" (12px, --text-muted, right-aligned)
 
-1. **Provider header**
-   - Имя провайдера (14px, medium)
-   - Статус badge (•OK / •WARN / •CRIT / •ERR)
+**Weekly Block:**
+- Аналогичная структура
+- **Pace indicator** (опционально):
+  - "Pace: Behind (-42%)" или "Pace: Ahead (+15%)"
+  - Цвет: зелёный если ahead, красный если behind
 
-2. **Session block**
-   - Заголовок: "SESSION (5-hour window)" (11px, uppercase, secondary)
-   - Progress bar: высота 8px, corner radius 4px
-   - Метрика: "3.8K / 5K" (13px, medium, right-aligned)
-   - Timer: "Resets in 1h 24m" (11px, secondary, italic)
-
-3. **Weekly block** (аналогично)
-   - Заголовок: "WEEKLY (rolling 7 days)"
-   - Progress bar: высота 6px (тоньше session)
-   - Метрика + Timer
+**Дополнительные метрики (v1.1+):**
+- Sonnet usage (отдельная модель)
+- Code review usage
+- Extra usage ($ лимит)
 
 **Spacing:**
-- Между блоками: 16px
-- Internal block padding: 12px
-- Progress bar margin: 8px vertical
+- Section gap: 12px
+- Progress bar margin: 6px 0
+- Text row gap: 4px
 
-### 2.4 Content — All Providers View (компактный список)
-
-```
-┌──────────────────────────────────────┐
-│ Claude Code               [•OK] 76%  │
-│ ██████████████░░░░░░░░░░             │
-│                                      │
-│ Codex CLI                 [•OK] 64%  │
-│ ████████████░░░░░░░░░░░░             │
-│                                      │
-│ Cursor                    [•WARN] 28%│
-│ ██████░░░░░░░░░░░░░░░░░░             │
-└──────────────────────────────────────┘
-```
-
-**Компактная карточка:**
-- Одна строка: имя + статус + % remaining
-- Мини progress bar (4px высота)
-- Кликабельно → открывает детальный view провайдера
-
-### 2.5 Footer Actions
+### 2.5 Cost Section (Collapsible)
 
 ```
-┌──────────────────────────────────────┐
-│ [⟳ Refresh] [⚙ Settings] [📊 History]│
-│                             [Quit]    │
-└──────────────────────────────────────┘
+┌─────────────────────────────────────────────┐
+│  Cost                                   >   │
+│  Today: $ 0.04 · 15K tokens                 │
+│  Last 30 days: $ 254.24 · 218M tokens       │
+└─────────────────────────────────────────────┘
 ```
 
-**Действия:**
-- **Refresh** — ручное обновление (debounce 10s)
-- **Settings** — открыть окно настроек
-- **History** — открыть dashboard с графиками
-- **Quit** — выход из приложения
+**Компоненты:**
+- **Header:** "Cost" + chevron (раскрытие)
+- **Today stats:** стоимость + токены
+- **30-day stats:** стоимость + токены
 
-**Дизайн кнопок:**
-- Размер: 28px высота, auto ширина
-- Padding: 8px horizontal
-- Font: 12px, medium
-- Border radius: 4px
-- Hover: background +10% brightness
+**Форматирование чисел:**
+- Стоимость: `$ X.XX` (2 decimal places)
+- Токены: `15K`, `1.2M`, `218M` (K/M сокращения)
+
+### 2.6 Usage Chart (Collapsible)
+
+```
+┌─────────────────────────────────────────────┐
+│  Cost history (30 days)                 >   │
+├─────────────────────────────────────────────┤
+│                     ┃                       │
+│              ┃      ┃  ┃                    │
+│        ┃  ┃  ┃   ┃  ┃  ┃  ┃                │
+│     ┃  ┃  ┃  ┃   ┃  ┃  ┃  ┃  ┃  ┃         │
+│  ───────────────────────────────────────    │
+│  Dec 14                              ...    │
+│                                             │
+│  Hover a bar for details                    │
+│  Total (30d): $ 482.80                      │
+└─────────────────────────────────────────────┘
+```
+
+**Тип графика:** Bar chart
+
+**Параметры:**
+- Период: переключатель Day / Week / Month
+- Ось X: даты/часы
+- Ось Y: использование (токены или $)
+- Цвет столбиков: --accent-secondary (бирюзовый/оранжевый)
+- Текущий день/час: подсветка жёлтым
+
+**Интерактивность:**
+- Hover на столбик: tooltip с деталями
+  - Дата
+  - Стоимость
+  - Количество токенов
+- Footer: общая сумма за период
+
+**Размеры:**
+- Высота chart area: 120px
+- Ширина столбика: auto (по количеству дней)
+- Gap между столбиками: 2px
+
+### 2.7 Actions Menu
+
+```
+┌─────────────────────────────────────────────┐
+│  ↻  Refresh Now                             │
+│  🔑 Switch Account...                       │
+│  📊 Usage Dashboard                         │
+│  ⚡ Status Page                             │
+└─────────────────────────────────────────────┘
+```
+
+**MVP Actions:**
+- **Refresh Now** — принудительное обновление (с debounce 10s)
+
+**v1.1+ Actions:**
+- Switch Account (для провайдеров с несколькими аккаунтами)
+- Usage Dashboard (открыть отдельное окно)
+- Status Page (открыть в браузере)
+
+**Стиль:**
+- Иконка (16×16) + текст (13px)
+- Hover: --bg-hover
+- Padding: 8px 12px
+- Border-radius: 6px
+
+### 2.8 Footer
+
+```
+┌─────────────────────────────────────────────┐
+│  Settings...                                │
+│  About UsageBar                             │
+│  Quit                                       │
+└─────────────────────────────────────────────┘
+```
+
+**Разделитель:** 1px border-top перед Settings
+
+**Стиль:**
+- Текст: 13px, --text-secondary
+- Hover: --text-primary + --bg-hover
 
 ---
 
@@ -388,36 +487,98 @@ Click to refresh
 
 ## 5. Дизайн-токены
 
-### 5.1 Colors (Light Theme)
+> **Референсы:** см. [docs/ui-references/README.md](ui-references/README.md) для визуальных примеров
+
+### 5.1 Colors — Dark Theme (Primary)
+
+**Стиль:** Glassmorphism — полупрозрачные поверхности с backdrop-blur
 
 ```css
-/* Primary */
---primary: #2563eb;          /* Accent, links */
---primary-hover: #1d4ed8;
+/* Backgrounds (glassmorphism) */
+--bg-popup: rgba(15, 23, 42, 0.85);         /* Полупрозрачный slate-900 */
+--bg-card: rgba(30, 41, 59, 0.6);           /* Карточки slate-800 */
+--bg-hover: rgba(51, 65, 85, 0.5);          /* Hover state slate-700 */
+--bg-tab: rgba(51, 65, 85, 0.4);            /* Неактивный таб */
+--bg-tab-active: rgba(59, 130, 246, 0.8);   /* Активный таб blue-500 */
+--bg-progress: rgba(100, 116, 139, 0.3);    /* Фон progress bar */
 
-/* Status colors */
---status-ok: #10b981;        /* Green */
---status-warning: #f59e0b;   /* Amber */
---status-critical: #ef4444;  /* Red */
---status-error: #6b7280;     /* Gray */
+/* Backdrop blur */
+--backdrop-blur: blur(20px);
+--backdrop-saturate: saturate(180%);
 
 /* Text */
---text-primary: #111827;
---text-secondary: #6b7280;
---text-tertiary: #9ca3af;
+--text-primary: #f8fafc;                     /* slate-50 */
+--text-secondary: #94a3b8;                   /* slate-400 */
+--text-muted: #64748b;                       /* slate-500 */
 
-/* Backgrounds */
---bg-primary: #ffffff;
---bg-secondary: #f9fafb;
---bg-tertiary: #f3f4f6;
+/* Accent */
+--accent-primary: #3b82f6;                   /* blue-500 */
+--accent-secondary: #06b6d4;                 /* cyan-500 */
+--accent-hover: #2563eb;                     /* blue-600 */
+
+/* Progress bar colors (по уровню использования) */
+--progress-ok: #22c55e;                      /* green-500 (0-50%) */
+--progress-warning: #f97316;                 /* orange-500 (50-80%) */
+--progress-critical: #ef4444;                /* red-500 (80-100%) */
+
+/* Status indicators */
+--status-ok: #22c55e;
+--status-warning: #f59e0b;
+--status-critical: #ef4444;
+--status-error: #6b7280;
 
 /* Borders */
---border-color: #e5e7eb;
---border-radius: 8px;
---border-radius-sm: 4px;
+--border-color: rgba(148, 163, 184, 0.2);    /* slate-400 transparent */
+--border-radius: 12px;                        /* Popup corners */
+--border-radius-md: 8px;                      /* Cards, buttons */
+--border-radius-sm: 4px;                      /* Progress bars */
+
+/* Shadows */
+--shadow-popup: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+--shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
 ```
 
-### 5.2 Typography
+### 5.2 Colors — Light Theme
+
+```css
+/* Backgrounds (glassmorphism light) */
+--bg-popup: rgba(255, 255, 255, 0.9);        /* Полупрозрачный белый */
+--bg-card: rgba(248, 250, 252, 0.8);         /* slate-50 */
+--bg-hover: rgba(241, 245, 249, 0.8);        /* slate-100 */
+--bg-tab: rgba(226, 232, 240, 0.5);          /* slate-200 */
+--bg-tab-active: rgba(99, 102, 241, 0.9);    /* indigo-500 */
+--bg-progress: rgba(203, 213, 225, 0.5);     /* slate-300 */
+
+/* Text */
+--text-primary: #1e293b;                      /* slate-800 */
+--text-secondary: #64748b;                    /* slate-500 */
+--text-muted: #94a3b8;                        /* slate-400 */
+
+/* Accent */
+--accent-primary: #6366f1;                    /* indigo-500 */
+--accent-secondary: #8b5cf6;                  /* violet-500 */
+
+/* Borders */
+--border-color: rgba(148, 163, 184, 0.3);
+--shadow-popup: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+```
+
+### 5.3 Theme Switching
+
+```typescript
+// Режимы темы
+type ThemeMode = 'light' | 'dark' | 'system';
+
+// CSS класс на root элементе
+// <html class="dark"> или <html class="light">
+
+// Переключение через Settings или system preference
+@media (prefers-color-scheme: dark) {
+  :root { /* dark theme tokens */ }
+}
+```
+
+### 5.4 Typography
 
 ```css
 /* Font Family */
@@ -443,7 +604,7 @@ Click to refresh
 --leading-relaxed: 1.75;
 ```
 
-### 5.3 Spacing
+### 5.5 Spacing
 
 ```css
 --spacing-1: 4px;
@@ -455,7 +616,7 @@ Click to refresh
 --spacing-8: 32px;
 ```
 
-### 5.4 Components
+### 5.6 Components
 
 ```css
 /* Progress Bar */
@@ -592,13 +753,39 @@ transition: opacity 150ms ease-in, transform 150ms ease-out;
 - [ ] Анимации плавные, без мерцания
 - [ ] Loading state не блокирует UI
 
-### Popover
+### Popover — Glassmorphism
+- [ ] Полупрозрачный фон с backdrop-blur
+- [ ] Corner radius 12px
+- [ ] Subtle shadow для глубины
 - [ ] Открывается по клику на иконку без задержки (< 100ms)
 - [ ] Автоматически закрывается при потере фокуса
-- [ ] Все метрики видны без скролла (для 1-2 провайдеров)
+
+### Popover — Provider Tabs
+- [ ] Табы Claude и Codex отображаются
+- [ ] Активный таб визуально выделен (заливка + тень)
+- [ ] Status indicator под табом (цветная линия)
+- [ ] Переключение между табами работает
+- [ ] Горизонтальный скролл при > 4 провайдеров
+
+### Popover — Usage Metrics
+- [ ] Session и Weekly блоки отображаются
 - [ ] Progress bars визуально соответствуют процентам
+- [ ] Цвет progress bar меняется по порогам (green/orange/red)
 - [ ] Таймеры обновляются в реальном времени
-- [ ] Кнопки footer всегда доступны (не скроллятся)
+- [ ] Форматирование: "X% used", "Resets in Xh Xm"
+
+### Popover — Cost & Chart
+- [ ] Cost section отображает токены за сегодня и 30 дней
+- [ ] Usage chart показывает bar chart
+- [ ] Переключатель периода (Day/Week/Month)
+- [ ] Hover на столбик показывает tooltip с деталями
+- [ ] Chart collapsible (раскрывается/сворачивается)
+
+### Themes
+- [ ] Dark theme работает (glassmorphism тёмный)
+- [ ] Light theme работает (glassmorphism светлый)
+- [ ] Переключение в Settings
+- [ ] System preference detection (опционально)
 
 ### Settings
 - [ ] Все настройки применяются без перезапуска приложения
@@ -641,22 +828,31 @@ transition: opacity 150ms ease-in, transform 150ms ease-out;
 ## 11. Roadmap UI (поэтапная реализация)
 
 ### MVP (Фаза 1-3)
-- ✅ Базовая tray-иконка (двухполосная)
-- ✅ Popover с одним провайдером
-- ✅ Settings (базовые секции)
-- ✅ Tooltip
-- ✅ Уведомления (threshold alerts)
+- [ ] Glassmorphism popup (backdrop-blur)
+- [ ] Provider tabs (Claude + Codex)
+- [ ] Session + Weekly progress bars
+- [ ] Reset таймеры
+- [ ] Cost section (токены)
+- [ ] Usage chart (day/week/month bar chart)
+- [ ] Темы: Dark + Light с переключением
+- [ ] Tray-иконка (двухполосная)
+- [ ] Rich tooltip
+- [ ] Settings (базовые секции)
+- [ ] Уведомления (threshold alerts)
 
 ### v1.1 (Фаза 4-5)
-- ✅ History/Dashboard (day/week/month charts)
-- ✅ Multi-provider view в popover
-- ✅ "Merge Icons" режим
+- [ ] Cursor провайдер
+- [ ] Multi-account support (Switch Account)
+- [ ] Usage Dashboard (отдельное окно)
+- [ ] Pace indicator
+- [ ] Extra usage ($ лимит)
 
 ### v1.2+ (Фаза 6+)
-- ✅ Темы (Light/Dark/Auto)
-- ✅ Кастомизация цветов progress bar
-- ✅ Advanced icon режим (брендовые иконки)
-- ✅ Keyboard shortcuts
+- [ ] Gemini CLI провайдер
+- [ ] "Merge Icons" режим
+- [ ] Advanced icon режим (брендовые иконки)
+- [ ] Keyboard shortcuts
+- [ ] Кастомизация цветов progress bar
 
 ---
 

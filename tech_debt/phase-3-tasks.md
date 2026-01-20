@@ -8,7 +8,9 @@
 
 📐 **UI Референс:** [UI/UX Спецификация](../docs/UI-SPECIFICATION.md) — см. секции "Tray Icon" (tooltip, состояния), "Микротексты" (countdown форматы).
 
-✅ **UI Implementation:** [ui-implementation-tasks.md](ui-implementation-tasks.md) — Компоненты 4-5 (Tray advanced, Popover enhanced)
+🎨 **Визуальные референсы:** [docs/ui-references/README.md](../docs/ui-references/README.md) — скриншоты CodexBar
+
+✅ **UI Implementation:** [ui-implementation-tasks.md](ui-implementation-tasks.md) — Компоненты 4-5 (Tray advanced, Popover enhanced + Cost section + Bar chart)
 
 ---
 
@@ -505,4 +507,111 @@ public void CalcPercent_WhenNormalCase_ReturnsCorrectPercent()
   }
 }
 \`\`\`
+```
+
+---
+
+### [ ] Task 12 — Реализовать Cost Section в popup
+
+**Цель:** показать стоимость использования за сегодня и 30 дней (токены и $).
+
+**Подзадачи:**
+1. Добавить в `UsageSnapshotDto`:
+   - `TodayTokens`, `TodayCost`
+   - `Last30DaysTokens`, `Last30DaysCost`
+2. Парсить данные о стоимости из CLI (если доступно).
+3. UI компонент `CostSection.vue`:
+   - "Today: $X.XX · XK tokens"
+   - "Last 30 days: $X.XX · XM tokens"
+4. Форматирование: K/M для токенов, 2 decimal places для $.
+5. Collapsible секция (раскрытие по клику на chevron).
+
+**Пример (Vue):**
+```vue
+<template>
+  <div class="cost-section" @click="expanded = !expanded">
+    <div class="cost-header">
+      <span>Cost</span>
+      <ChevronIcon :expanded="expanded" />
+    </div>
+    <div v-if="expanded" class="cost-details">
+      <div>Today: ${{ formatCost(todayCost) }} · {{ formatTokens(todayTokens) }}</div>
+      <div>Last 30 days: ${{ formatCost(last30DaysCost) }} · {{ formatTokens(last30DaysTokens) }}</div>
+    </div>
+  </div>
+</template>
+```
+
+---
+
+### [ ] Task 13 — Реализовать Bar Chart в popup
+
+**Цель:** показать график использования за день/неделю/месяц прямо в popup.
+
+**Подзадачи:**
+1. Выбрать chart-библиотеку (Chart.js или ECharts) — предпочтительно лёгкую.
+2. UI компонент `UsageChart.vue`:
+   - Переключатель периода: Day / Week / Month (segmented control)
+   - Bar chart с столбиками по дням/часам
+   - Collapsible секция (сворачивается по клику)
+3. Интеграция с `/history` API endpoint.
+4. Форматирование осей:
+   - X: даты/часы (locale-aware)
+   - Y: токены
+5. Hover tooltip: дата + точное значение.
+6. Цвет столбиков: `--accent-secondary` (бирюзовый/оранжевый из референсов).
+7. Footer: "Total (30d): $X.XX" или количество токенов.
+
+**Пример (Vue + Chart.js):**
+```vue
+<template>
+  <div class="chart-section">
+    <div class="chart-header" @click="expanded = !expanded">
+      <span>Usage history ({{ period }})</span>
+      <ChevronIcon :expanded="expanded" />
+    </div>
+    <div v-if="expanded" class="chart-content">
+      <div class="period-switcher">
+        <button
+          v-for="p in ['day', 'week', 'month']"
+          :key="p"
+          :class="{ active: period === p }"
+          @click="period = p"
+        >
+          {{ p }}
+        </button>
+      </div>
+      <canvas ref="chartCanvas"></canvas>
+      <div class="chart-footer">
+        Total ({{ period }}): {{ formatTokens(total) }}
+      </div>
+    </div>
+  </div>
+</template>
+```
+
+**Пример (Chart.js config):**
+```ts
+const chartConfig = {
+  type: 'bar',
+  data: {
+    labels: buckets.map(b => formatDate(b.start)),
+    datasets: [{
+      label: 'Tokens',
+      data: buckets.map(b => b.units),
+      backgroundColor: 'rgba(6, 182, 212, 0.8)', // cyan-500
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      tooltip: {
+        callbacks: {
+          label: (ctx) => `${formatTokens(ctx.raw)} tokens`
+        }
+      }
+    }
+  }
+};
 ```
