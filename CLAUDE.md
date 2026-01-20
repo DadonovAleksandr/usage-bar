@@ -135,9 +135,54 @@ npm run tauri build
 
 ## Версионирование
 
-- Версия определяется через git теги: `X.Y.Z` или `X.Y.Z.W`
-- Метаданные в `Directory.Build.props`
-- CI передаёт версию через `/p:Version /p:AssemblyVersion /p:FileVersion`
+Версия приложения определяется через git теги в формате **семантического версионирования** ([SemVer](https://semver.org/lang/ru/)):
+
+### Форматы версий
+
+| Формат | Пример | Использование |
+|--------|--------|---------------|
+| `X.Y.Z` | `1.0.0`, `1.2.3` | Основной формат для стабильных релизов |
+| `X.Y.Z.W` | `1.2.3.1` | Расширенный формат для hotfix или срочных исправлений |
+
+### Семантика компонентов
+
+- **X (Major)** — несовместимые изменения API, breaking changes
+- **Y (Minor)** — новая функциональность с обратной совместимостью
+- **Z (Patch)** — исправления ошибок с обратной совместимостью
+- **W (Hotfix)** — срочные исправления между patch-релизами
+
+### Определение версии
+
+```bash
+# Создание тега для релиза
+git tag -a v1.0.0 -m "Release 1.0.0"
+git push origin v1.0.0
+
+# Hotfix релиз
+git tag -a v1.0.0.1 -m "Hotfix 1.0.0.1"
+```
+
+### Интеграция с .NET
+
+- Метаданные версии в `Directory.Build.props`
+- CI автоматически извлекает версию из git тега
+- Передача в MSBuild: `/p:Version /p:AssemblyVersion /p:FileVersion`
+
+```xml
+<!-- Directory.Build.props -->
+<PropertyGroup>
+  <Version>1.0.0</Version>
+  <AssemblyVersion>1.0.0.0</AssemblyVersion>
+  <FileVersion>1.0.0.0</FileVersion>
+</PropertyGroup>
+```
+
+### CLI команда
+
+```bash
+usagebar --version
+# UsageBar 1.2.3
+```
 
 ## Идентификаторы
 

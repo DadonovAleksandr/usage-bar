@@ -327,3 +327,48 @@ public class NewProvider : IUsageProvider
 // Program.cs
 services.AddSingleton<IUsageProvider, NewProvider>();
 ```
+
+## Версионирование
+
+Приложение использует **семантическое версионирование** ([SemVer](https://semver.org/)):
+
+### Форматы версий
+
+| Формат | Пример | Назначение |
+|--------|--------|------------|
+| `X.Y.Z` | `1.0.0` | Стабильные релизы |
+| `X.Y.Z.W` | `1.2.3.1` | Hotfix/срочные исправления |
+
+### Компоненты версии
+
+- **X (Major)** — breaking changes, несовместимые изменения API
+- **Y (Minor)** — новая функциональность (обратно совместимая)
+- **Z (Patch)** — исправления ошибок
+- **W (Hotfix)** — срочные исправления между patch-релизами
+
+### Источник версии
+
+Версия определяется из **git тегов**:
+
+```bash
+# Создание релиза
+git tag -a v1.0.0 -m "Release 1.0.0"
+
+# CI извлекает версию и передаёт в сборку
+dotnet build /p:Version=1.0.0
+```
+
+### Интеграция компонентов
+
+| Компонент | Источник версии |
+|-----------|-----------------|
+| .NET Sidecar | `Directory.Build.props` + CI |
+| Tauri App | `tauri.conf.json` + CI |
+| Vue UI | `package.json` (синхронизировано) |
+
+```xml
+<!-- Directory.Build.props -->
+<PropertyGroup>
+  <Version>$(CI_VERSION)</Version>
+</PropertyGroup>
+```

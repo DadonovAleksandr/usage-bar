@@ -33,12 +33,36 @@ dotnet build /p:Version="$VERSION" /p:AssemblyVersion="$VERSION" /p:FileVersion=
 ```
 
 ### 1.3 Зафиксировать формат версий `X.Y.Z` и `X.Y.Z.W`
-**Описание:** задокументировать в README/CONTRIBUTING (или отдельном разделе) правила версионирования и поведение для tag/non-tag сборок.
+**Описание:** задокументировать правила семантического версионирования (SemVer) и поведение для tag/non-tag сборок.
+
+**Форматы версий:**
+
+| Формат | Пример | Назначение |
+|--------|--------|------------|
+| `X.Y.Z` | `1.0.0`, `1.2.3` | Основной формат для стабильных релизов |
+| `X.Y.Z.W` | `1.2.3.1` | Расширенный формат для hotfix или срочных исправлений |
+
+**Семантика компонентов:**
+- **X (Major)** — несовместимые изменения API, breaking changes
+- **Y (Minor)** — новая функциональность с обратной совместимостью
+- **Z (Patch)** — исправления ошибок с обратной совместимостью
+- **W (Hotfix)** — срочные исправления между patch-релизами
 
 **Пример (фрагмент дока):**
 ```md
 - Tag build: version comes from git tag (X.Y.Z or X.Y.Z.W)
-- Non-tag build: version uses Directory.Build.props
+- Non-tag build: version uses Directory.Build.props (dev builds)
+```
+
+**Пример создания релиза:**
+```bash
+# Стандартный релиз
+git tag -a v1.0.0 -m "Release 1.0.0"
+git push origin v1.0.0
+
+# Hotfix релиз
+git tag -a v1.0.0.1 -m "Hotfix 1.0.0.1"
+git push origin v1.0.0.1
 ```
 
 ---
@@ -686,6 +710,255 @@ grep -i "microsoft" ~/.config/usagebar/logs/*.log | grep -v "Warn\|Error"
 [ ] Sidecar CPU usage < 1% (idle)
 [ ] Startup time < 3 seconds
 ```
+
+---
+
+## [ ] Task 9 — Централизованное логирование клиентской части
+
+**Цель:** реализовать систему сбора логов из frontend-приложения (SPA) на backend-сервер для централизованного хранения и анализа.
+
+### 9.1 Backend: создать `LoggingController` с эндпоинтом
+
+**Описание:** создать контроллер для приёма логов от frontend с валидацией.
+
+**Endpoint:**
+- `POST /api/clientlog/logging`
+- Принимает JSON: `{ "level": "info|warn|error|debug|trace", "message": "текст" }`
+- Оба поля обязательны, уровня по умолчанию нет
+- Возвращает 200 OK при успехе, 400 BadRequest при ошибке валидации
+
+**Поддерживаемые уровни:**
+- trace, debug, info, warn/warning, error/fatal/critical
+
+**Пример модели (`ClientLogMessage.cs`):**
+```csharp
+public class ClientLogMessage
+{
+    [Required]
+    public string Level { get; set; } = string.Empty;
+
+    [Required]
+    public string Message { get; set; } = string.Empty;
+}
+```
+
+**Пример контроллера (`LoggingController.cs`):**
+```csharp
+[ApiController]
+[Route("api/clientlog")]
+public class LoggingController : ControllerBase
+{
+    private readonly ILogger<LoggingController> _logger;
+
+    public LoggingController(ILogger<LoggingController> logger)
+    {
+        _logger = logger;
+    }
+
+    [HttpPost("logging")]
+    public IActionResult Log([FromBody] ClientLogMessage message)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        var logLevel = ParseLogLevel(message.Level);
+        _logger.Log(logLevel, "[CLIENT] {Message}", message.Message);
+
+        return Ok();
+    }
+
+    private static LogLevel ParseLogLevel(string level) => level.ToLowerInvariant() switch
+    {
+        "trace" => LogLevel.Trace,
+        "debug" => LogLevel.Debug,
+        "info" => LogLevel.Information,
+        "warn" or "warning" => LogLevel.Warning,
+        "error" or "fatal" or "critical" => LogLevel.Error,
+        _ => LogLevel.Information
+    };
+}
+```
+
+### 9.2 Frontend: создать модуль `logger.ts`
+
+**Описание:** создать TypeScript модуль с классом Logger для отправки логов на сервер.
+
+**Требования:**
+- Singleton-экспорт для удобства использования
+- Методы: `trace()`, `debug()`, `info()`, `warn()`, `error()`, `exception()`
+- Поддержка контекста (дополнительные данные в виде объекта)
+- Глобальный контекст (`userId`, `appVersion` и т.д.)
+
+**Конфигурация:**
+- `endpoint`: URL API (по умолчанию `/api/clientlog/logging`)
+- `consoleLog`: дублировать в console (по умолчанию `true` в dev)
+- `disabled`: отключить отправку на сервер (для тестов)
+- `globalContext`: объект с данными для всех логов
+
+**Пример (`logger.ts`):**
+```typescript
+type LogLevel = 'trace' | 'debug' | 'info' | 'warn' | 'error';
+
+interface LoggerConfig {
+  endpoint?: string;
+  consoleLog?: boolean;
+  disabled?: boolean;
+  globalContext?: Record<string, unknown>;
+}
+
+interface LogContext {
+  [key: string]: unknown;
+}
+
+class Logger {
+  private config: Required<LoggerConfig> = {
+    endpoint: '/api/clientlog/logging',
+    consoleLog: import.meta.env.DEV,
+    disabled: false,
+    globalContext: {}
+  };
+
+  configure(config: LoggerConfig): void {
+    this.config = { ...this.config, ...config };
+  }
+
+  setGlobalContext(context: Record<string, unknown>): void {
+    this.config.globalContext = { ...this.config.globalContext, ...context };
+  }
+
+  trace(message: string, context?: LogContext): void {
+    this.log('trace', message, context);
+  }
+
+  debug(message: string, context?: LogContext): void {
+    this.log('debug', message, context);
+  }
+
+  info(message: string, context?: LogContext): void {
+    this.log('info', message, context);
+  }
+
+  warn(message: string, context?: LogContext): void {
+    this.log('warn', message, context);
+  }
+
+  error(message: string, context?: LogContext): void {
+    this.log('error', message, context);
+  }
+
+  exception(error: Error, message: string, context?: LogContext): void {
+    const errorContext = {
+      ...context,
+      errorName: error.name,
+      errorMessage: error.message,
+      errorStack: error.stack
+    };
+    this.log('error', message, errorContext);
+  }
+
+  private log(level: LogLevel, message: string, context?: LogContext): void {
+    const fullContext = { ...this.config.globalContext, ...context };
+    const formattedMessage = this.formatMessage(message, fullContext);
+
+    // Console output
+    if (this.config.consoleLog) {
+      const consoleFn = level === 'trace' ? console.debug : console[level];
+      consoleFn(`[${level.toUpperCase()}]`, formattedMessage);
+    }
+
+    // Server output
+    if (!this.config.disabled) {
+      this.sendToServer(level, formattedMessage);
+    }
+  }
+
+  private formatMessage(message: string, context: LogContext): string {
+    if (Object.keys(context).length === 0) {
+      return message;
+    }
+    return `${message} | ${JSON.stringify(context)}`;
+  }
+
+  private async sendToServer(level: LogLevel, message: string): Promise<void> {
+    try {
+      await fetch(this.config.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ level, message })
+      });
+    } catch (error) {
+      // Ignore AbortError (page closing) and network errors
+      if (error instanceof Error && error.name !== 'AbortError') {
+        console.warn('[Logger] Failed to send log to server:', error.message);
+      }
+    }
+  }
+}
+
+export const logger = new Logger();
+export type { LoggerConfig, LogContext };
+```
+
+### 9.3 Интеграция и экспорт
+
+**Описание:** добавить logger в shared модуль приложения.
+
+**Пример (`src/shared/index.ts`):**
+```typescript
+export { logger } from './logger';
+export type { LoggerConfig, LogContext } from './logger';
+```
+
+**Пример инициализации в `main.ts`:**
+```typescript
+import { logger } from '@app/shared';
+
+// Настройка глобального контекста
+logger.setGlobalContext({
+  appVersion: __APP_VERSION__,
+  platform: navigator.platform
+});
+
+// Логирование старта приложения
+logger.info('Application started');
+```
+
+### 9.4 Примеры использования
+
+**Описание:** документировать типовые сценарии использования.
+
+**Примеры:**
+```typescript
+import { logger } from '@app/shared';
+
+// Простое логирование
+logger.info('Страница загружена');
+logger.warn('Кэш устарел');
+logger.error('Не удалось загрузить данные');
+
+// С контекстом
+logger.info('Пользователь вошёл', { userId: 123, role: 'admin' });
+logger.error('Ошибка API', { endpoint: '/users', status: 500 });
+
+// Логирование исключений
+try {
+  await fetchData();
+} catch (e) {
+  logger.exception(e as Error, 'Ошибка загрузки данных', { retry: 3 });
+}
+
+// Глобальный контекст (устанавливается один раз)
+logger.setGlobalContext({ userId: currentUser.id, version: '1.2.3' });
+```
+
+### 9.5 Результат
+
+**Ожидаемый результат:**
+- Все логи клиента сохраняются в серверных лог-файлах (через NLog)
+- Единая точка анализа ошибок (не нужен доступ к браузеру пользователя)
+- Возможность фильтрации по уровню через конфигурацию NLog
+- История логов сохраняется даже после закрытия браузера
+- Graceful handling ошибок сети (приложение не падает если сервер недоступен)
 
 ---
 
