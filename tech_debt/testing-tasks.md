@@ -145,11 +145,10 @@ public class MockProvider : IUsageProvider
 
 ```csharp
 [Test, Category("Unit")]
-public async Task JsonlReader_SkipsInvalidLines_AndContinues()
+public void JsonUsageParser_InvalidJson_ReturnsNull()
 {
-    var (lines, invalidCount) = await _reader.ReadAsync(_fixturePath, ct: default);
-    lines.Should().NotBeEmpty();
-    invalidCount.Should().BeGreaterThan(0);
+    var snapshot = _parser.TryParse("{ invalid json }", "ClaudeCode");
+    snapshot.Should().BeNull();
 }
 
 [Test, Category("Unit")]
@@ -162,14 +161,14 @@ public void Config_UsesDefaults_WhenFileNotFound()
 }
 
 [Test, Category("Unit")]
-public async Task JsonlReader_Parses10kRecords_UnderThreshold()
+public void JsonUsageParser_Parses100Responses_UnderThreshold()
 {
     var sw = Stopwatch.StartNew();
-    var records = await _reader.ReadAsync(_largeFixturePath, ct: default);
+    for (var i = 0; i < 100; i++)
+        _parser.TryParse(_validJsonFixture, "ClaudeCode");
     sw.Stop();
 
-    records.Count.Should().BeGreaterThan(10000);
-    sw.ElapsedMilliseconds.Should().BeLessThan(500);
+    sw.ElapsedMilliseconds.Should().BeLessThan(100);
 }
 ```
 
@@ -177,21 +176,21 @@ public async Task JsonlReader_Parses10kRecords_UnderThreshold()
 
 ### [ ] Task 4 — Unit-тесты расчёта окон и агрегации
 
-Описание: тесты для `WindowCalculator` и `UsageAggregator`.
+Описание: тесты для `UsageWindowCalculator` и агрегации history buckets.
 
-- [ ] Subtask 4.1: Rolling окна 5h и 7d с корректным `resetAt`
-- [ ] Subtask 4.2: Граничные случаи: пустое окно, один элемент, события на границе
-- [ ] Subtask 4.3: События вне порядка времени (out-of-order)
+- [ ] Subtask 4.1: Расчёт countdown и процентов (resetAt в прошлом/будущем, limit=null/0)
+- [ ] Subtask 4.2: Граничные случаи: used > limit, overflow, null значения
+- [ ] Subtask 4.3: Агрегация history buckets (day/week/month) из `usage_snapshot_history`
 - [ ] Subtask 4.4: Агрегация по provider/model (группировка и суммы)
 - [ ] Subtask 4.5: Тесты со смешанными таймзонами
 
 ```csharp
 [Test, Category("Unit")]
-public void WindowCalculator_ResetsInExactlyFiveHours()
+public void GetCountdown_WhenResetInPast_ReturnsZero()
 {
-    _time.SetUtcNow(new DateTimeOffset(2026, 1, 17, 12, 0, 0, TimeSpan.Zero));
-    var window = _calculator.Calculate5h(/* events */);
-    window.ResetAt.Should().Be(_time.UtcNow.AddHours(5));
+    var now = new DateTimeOffset(2026, 1, 17, 12, 0, 0, TimeSpan.Zero);
+    var resetAt = now.AddMinutes(-5);
+    UsageWindowCalculator.GetCountdown(resetAt, now).Should().Be(TimeSpan.Zero);
 }
 ```
 
@@ -201,7 +200,7 @@ public void WindowCalculator_ResetsInExactlyFiveHours()
 
 Описание: покрытие `NotificationService`, механизмов защиты от спама и адаптивного интервала обновления.
 
-- [ ] Subtask 5.1: Пороговые уведомления (50/80/90/100%)
+- [ ] Subtask 5.1: Пороговые уведомления (дефолт 70/90 + кастомные значения)
 - [ ] Subtask 5.2: Cooldown между уведомлениями одного типа
 - [ ] Subtask 5.3: Сброс состояния при новом окне/новом периоде
 - [ ] Subtask 5.4: Уведомления для разных provider/model изолированы
@@ -242,16 +241,16 @@ public void AdaptivePolling_ResetsInterval_OnSuccess()
 Описание: тесты endpoint-ов `UsageBar.Api` через `WebApplicationFactory`.
 
 - [ ] Subtask 6.1: `/health` доступен без токена
-- [ ] Subtask 6.2: `/status` требует `X-Usagebar-Token` (401 без токена)
-- [ ] Subtask 6.3: `/status` возвращает валидную модель ответа
-- [ ] Subtask 6.4: `/refresh` инициирует обновление и уважает debounce
+- [ ] Subtask 6.2: `/api/status` требует `Authorization: Bearer` (401 без токена)
+- [ ] Subtask 6.3: `/api/status` возвращает валидную модель ответа
+- [ ] Subtask 6.4: `/api/refresh` инициирует обновление и уважает debounce
 - [ ] Subtask 6.5: Ошибки провайдера корректно маппятся в `status=error`
 
 ```csharp
 [Test, Category("Integration")]
 public async Task Status_RequiresToken()
 {
-    var response = await _client.GetAsync("/status");
+    var response = await _client.GetAsync("/api/status");
     response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 }
 ```
@@ -276,13 +275,13 @@ public async Task Migration_PreservesHistoryData()
 {
     // Создаём БД версии 1.0
     await _migrator.ApplyAsync("1.0");
-    await _repo.InsertHistoryAsync(new UsageHistory { ... });
+    await _repo.InsertSnapshotHistoryAsync(new UsageSnapshotRow { ... });
 
     // Мигрируем на 1.1
     await _migrator.ApplyAsync("1.1");
 
     // Данные сохранены
-    var history = await _repo.GetHistoryAsync();
+    var history = await _repo.GetSnapshotHistoryAsync();
     history.Should().NotBeEmpty();
 }
 ```
@@ -293,7 +292,7 @@ public async Task Migration_PreservesHistoryData()
 
 Описание: проверка полного цикла запуска sidecar, базовых CLI-команд и устойчивости IPC.
 
-- [ ] Subtask 8.1: `usagebar serve` печатает `USAGEBAR_PORT=...;TOKEN=...`
+- [ ] Subtask 8.1: `usagebar serve` печатает JSON `{"port":12345,"token":"..."}`
 - [ ] Subtask 8.2: Запросы к API по полученному port/token
 - [ ] Subtask 8.3: Корректное завершение по сигналу/kill
 - [ ] Subtask 8.4: Auto-restart sidecar при падении (в пределах retry policy)
@@ -307,7 +306,7 @@ public async Task Migration_PreservesHistoryData()
 # Пример smoke-интеграции
 usagebar serve &
 # Парсинг PORT и TOKEN из stdout
-curl -H "X-Usagebar-Token: $TOKEN" http://127.0.0.1:$PORT/status
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:$PORT/api/status
 ```
 
 ```csharp

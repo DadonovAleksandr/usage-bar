@@ -20,10 +20,10 @@
 
 Перед началом Фазы 5 должны быть готовы:
 - [ ] Базовая архитектура провайдеров (`IUsageProvider` + реестр)
-- [ ] HTTP API `/status` и общий `UsageSnapshotDto`
-- [ ] Refresh pipeline (`RefreshService`) и хранение снапшотов в SQLite
+- [ ] HTTP API `/api/status` и общий `UsageSnapshotDto`
+- [ ] Refresh pipeline (`PollingService`) и хранение снапшотов в SQLite
 - [ ] UI таблица провайдеров + общая модель статусов
-- [ ] **(Из Фазы 4)** Таблица `usage_rollup` и `/history` API (если Cursor должен участвовать в истории)
+- [ ] **(Из Фазы 4)** Таблица `usage_rollup` и `/api/history` API (если Cursor должен участвовать в истории)
 
 > **Зависимость от Фазы 4:** если требуется отображение Cursor в графиках истории, необходимо завершить Tasks 1-5 из Фазы 4 (схема rollup + API + интеграция в pipeline). Cursor должен сохранять свои снапшоты в тот же `usage_rollup` для отображения на графиках.
 
@@ -239,7 +239,7 @@ public class RateLimitedException : Exception
 
 ### [ ] Task 4 — Интегрировать Cursor в pipeline обновления и storage
 
-**Описание:** подключить Cursor как полноценный провайдер в RefreshService и обеспечить сохранение его данных в SQLite.
+**Описание:** подключить Cursor как полноценный провайдер в PollingService и обеспечить сохранение его данных в SQLite.
 
 **Зависимости:** Task 0.4 (поддержка агрегации API)
 
@@ -251,7 +251,7 @@ public class RateLimitedException : Exception
   - Если API поддерживает агрегаты → маппить в `usage_rollup`
   - Если API НЕ поддерживает → формировать историю из периодических снапшотов (каждый час)
 - [ ] Subtask 4.5: Реализовать выбранную стратегию истории
-- [ ] Subtask 4.6: Отразить ошибки Cursor в общем статусе `/status`
+- [ ] Subtask 4.6: Отразить ошибки Cursor в общем статусе `/api/status`
 - [ ] Subtask 4.7: Добавить rate limit awareness в scheduler (не опрашивать чаще чем раз в N секунд)
 
 **Пример (C#, регистрация провайдера):**
@@ -519,7 +519,7 @@ Task 0 (API Research)
 
 - [ ] Task 0: API задокументирован в `docs/cursor-api-research.md`
 - [ ] Task 1-2: Cookie безопасно хранится в OS credential store
-- [ ] Task 3-4: Cursor отображается в `/status` и UI таблице
+- [ ] Task 3-4: Cursor отображается в `/api/status` и UI таблице
 - [ ] Task 5: Все состояния ошибок имеют понятные сообщения
 - [ ] Task 6: Пользователь может подключить Cursor через UI
 - [ ] Task 7: Тесты проходят, документация обновлена

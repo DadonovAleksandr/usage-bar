@@ -162,7 +162,7 @@ src/backend/
 ```
 ┌─────────┐   HTTP GET    ┌─────────────┐   query    ┌──────────────┐
 │  Vue UI │──────────────►│  HTTP API   │──────────►│  Aggregator  │
-└────┬────┘  /api/usage   └─────────────┘           └──────────────┘
+└────┬────┘  /api/status  └─────────────┘           └──────────────┘
      │                                                      │
      │                                                      │
      │◄─────────────────── JSON Response ──────────────────┘
@@ -268,7 +268,7 @@ CREATE INDEX IF NOT EXISTS idx_usage_snapshot_updated
 ON usage_snapshot(updated_at);
 ```
 
-**Примечание:** для истории и графиков (Фаза 4) будут добавлены дополнительные таблицы с агрегированными данными по часам/дням.
+**Примечание:** `usage_snapshot` хранит **последний** снимок (UPSERT по provider/model). Для истории (Фаза 3+) добавляется append-only таблица `usage_snapshot_history`, а для ускорения графиков (Фаза 4) — агрегаты по часам/дням.
 
 ### Конфигурация (JSON)
 
@@ -281,7 +281,7 @@ ON usage_snapshot(updated_at);
 
 ### Startup Sequence
 
-1. Tauri запускает sidecar: `usagebar-sidecar serve`
+1. Tauri запускает sidecar: `usagebar-sidecar serve` (alias на основной бинарник `usagebar`)
 2. Sidecar выводит в stdout: `{"port": 54321, "token": "abc123"}`
 3. Tauri парсит и сохраняет port/token
 4. Tauri передаёт в WebView через Tauri commands
@@ -291,9 +291,11 @@ ON usage_snapshot(updated_at);
 
 | Метод | Путь | Описание |
 |-------|------|----------|
-| GET | `/api/usage` | Текущий usage всех провайдеров |
-| GET | `/api/usage/{provider}` | Usage конкретного провайдера |
+| GET | `/api/status` | Текущий usage всех провайдеров |
+| GET | `/api/status/{provider}` | Usage конкретного провайдера (опционально) |
 | GET | `/api/history?period=day\|week\|month` | История для графиков |
+| GET | `/api/snapshots?page=1&limit=50` | История снапшотов для Dashboard (v1.1) |
+| GET | `/api/export?format=csv\|json&period=month` | Экспорт истории (v1.1) |
 | POST | `/api/refresh` | Принудительное обновление |
 | GET | `/api/config` | Текущая конфигурация |
 | PUT | `/api/config` | Обновить конфигурацию |

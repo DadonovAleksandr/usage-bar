@@ -17,8 +17,8 @@
 ## Предусловия (из Фаз 1-2)
 
 Перед началом Фазы 3 должны быть готовы:
-- [ ] HTTP endpoint `GET /status` возвращает `UsageSnapshotDto[]` по всем провайдерам
-- [ ] `RefreshService` с методом `RefreshAsync()` и хранением `LastRefreshAt`
+- [ ] HTTP endpoint `GET /api/status` возвращает `UsageSnapshotDto[]` по всем провайдерам
+- [ ] `PollingService` с методом `RefreshAsync()` и хранением `LastRefreshAt`
 - [ ] SQLite schema для snapshot'ов usage (таблица `usage_snapshot`)
 - [ ] Базовый tray с popup и auto-close on blur
 - [ ] IPC между Tauri и .NET sidecar работает стабильно
@@ -71,7 +71,7 @@ public sealed record UsageSnapshotDto(
     string Model,
     decimal UsedTokens,
     decimal LimitTokens,
-    decimal PercentUsed,
+    decimal PercentUsed, // 0..100
     DateTimeOffset Window5hResetAt,
     DateTimeOffset WeeklyResetAt,
     DateTimeOffset LastUpdatedAt,
@@ -138,7 +138,7 @@ public static (decimal? Percent, UsageStatus Status) CalcPercent(decimal used, d
 **Цель:** защитить провайдеры от частых запросов/парсинга. Backend — единственный источник истины для debounce.
 
 **Подзадачи:**
-1. В `RefreshService` добавить проверку `LastRefreshAt` + `MinRefreshInterval`.
+1. В `PollingService` добавить проверку `LastRefreshAt` + `MinRefreshInterval`.
 2. При слишком частом вызове:
    - возвращать `429 Too Many Requests` с заголовком `Retry-After`,
    - в теле отдавать текущий snapshot + `retryAfterSeconds`.
@@ -202,7 +202,7 @@ public NotificationDecision CheckThreshold(UsageSnapshotDto snapshot, Notificati
 **Цель:** показывать нотификации из UI по решению backend.
 
 **Подзадачи:**
-1. Добавить в ответ `/status` массив `notifications: NotificationDecision[]`.
+1. Добавить в ответ `/api/status` массив `notifications: NotificationDecision[]`.
 2. Подключить плагин `tauri-plugin-notification` (Tauri v2).
 3. В Tauri/Vue при получении `shouldNotify=true` вызывать системное уведомление.
 4. Учесть:
@@ -472,7 +472,7 @@ public void CalcPercent_WhenNormalCase_ReturnsCorrectPercent()
    - как изменить настройки (конфиг-файл),
    - поведение debounce.
 2. Описать поведение при отключённых нотификациях в ОС.
-3. Задокументировать API контракт для разработчиков (`/status` response schema).
+3. Задокументировать API контракт для разработчиков (`/api/status` response schema).
 
 **Пример (README секция):**
 ```markdown
@@ -511,7 +511,43 @@ public void CalcPercent_WhenNormalCase_ReturnsCorrectPercent()
 
 ---
 
-### [ ] Task 12 — Реализовать Cost Section в popup
+### [ ] Task 12 — История для popup: storage + `/api/history` (минимум)
+
+**Цель:** обеспечить источники данных для bar chart в popup без полноценного rollup (Phase 4).
+
+**Подзадачи:**
+1. Добавить append-only таблицу `usage_snapshot_history` (хранит все успешные снапшоты).
+2. При каждом успешном refresh сохранять запись в `usage_snapshot_history` **в дополнение** к `usage_snapshot`.
+3. Реализовать минимальный endpoint `GET /api/history?period=day|week|month`:
+   - агрегировать данные **на лету** из `usage_snapshot_history`,
+   - возвращать последние 24h/7d/30d,
+   - при отсутствии данных возвращать пустые серии.
+4. Ограничить период (например, максимум 30 дней) для защиты от тяжёлых запросов.
+5. **Примечание:** в Фазе 4 заменить агрегацию на `usage_rollup` (performance).
+
+**Пример (SQL, история):**
+```sql
+CREATE TABLE IF NOT EXISTS usage_snapshot_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  session_used_pct REAL,
+  session_used_tokens INTEGER,
+  session_limit_tokens INTEGER,
+  session_reset_at TEXT,
+  weekly_used_pct REAL,
+  weekly_used_tokens INTEGER,
+  weekly_limit_tokens INTEGER,
+  weekly_reset_at TEXT,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_usage_snapshot_history_time
+  ON usage_snapshot_history(updated_at);
+```
+
+---
+
+### [ ] Task 13 — Реализовать Cost Section в popup
 
 **Цель:** показать стоимость использования за сегодня и 30 дней (токены и $).
 
@@ -544,7 +580,7 @@ public void CalcPercent_WhenNormalCase_ReturnsCorrectPercent()
 
 ---
 
-### [ ] Task 13 — Реализовать Bar Chart в popup
+### [ ] Task 14 — Реализовать Bar Chart в popup
 
 **Цель:** показать график использования за день/неделю/месяц прямо в popup.
 
@@ -554,7 +590,7 @@ public void CalcPercent_WhenNormalCase_ReturnsCorrectPercent()
    - Переключатель периода: Day / Week / Month (segmented control)
    - Bar chart с столбиками по дням/часам
    - Collapsible секция (сворачивается по клику)
-3. Интеграция с `/history` API endpoint.
+3. Интеграция с `/api/history` API endpoint.
 4. Форматирование осей:
    - X: даты/часы (locale-aware)
    - Y: токены

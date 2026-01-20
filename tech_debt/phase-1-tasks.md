@@ -99,11 +99,13 @@ dotnet add src/backend/UsageBar.Api package NLog.Web.AspNetCore
 <?xml version="1.0" encoding="utf-8" ?>
 <nlog xmlns="http://www.nlog-project.org/schemas/NLog.xsd"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <variable name="logDir" value="${specialfolder:folder=ApplicationData}/UsageBar/logs" />
   <targets>
     <target name="console" xsi:type="ColoredConsole"
             layout="${longdate} | ${level:uppercase=true} | ${message} ${exception:format=tostring}" />
     <target name="file" xsi:type="File"
-            fileName="${basedir}/logs/${shortdate}.log"
+            fileName="${logDir}/${shortdate}.log"
+            createDirs="true"
             layout="${longdate} | ${level:uppercase=true} | ${message} ${exception:format=tostring}" />
   </targets>
   <rules>
@@ -141,7 +143,7 @@ public record StatusResponse(DateTimeOffset UpdatedAt, string Status, IReadOnlyL
 
 ### [ ] Task 3 — SQLite: путь, схема, репозиторий
 
-Описание: заложить SQLite сразу, хранить последний снимок и "сырые" окна.
+Описание: заложить SQLite сразу, хранить последний снимок и "сырые" окна. История (append-only) добавляется в Фазе 3 через отдельную таблицу.
 
 - [ ] Subtask 3.1: Определить путь БД по ОС (`~/.config/usagebar/usagebar.db`, `%APPDATA%\UsageBar\usagebar.db`)
 - [ ] Subtask 3.2: Создать схему таблиц `usage_snapshot` (минимум для MVP)
@@ -252,10 +254,10 @@ static UsageWindow RollingWindow(string name, int used, int limit, TimeSpan span
 Описание: фоновый сбор данных, ручной refresh без спама.
 
 - [ ] Subtask 6.1: BackgroundService с адаптивным интервалом 30–300s
-- [ ] Subtask 6.2: Debounce 10s для `POST /refresh`
+- [ ] Subtask 6.2: Debounce 10s для `POST /api/refresh`
 
 ```csharp
-public sealed class RefreshService : BackgroundService {
+public sealed class PollingService : BackgroundService {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly TimeSpan _interval = TimeSpan.FromSeconds(60);
 
@@ -281,8 +283,8 @@ public sealed class RefreshService : BackgroundService {
 Описание: минимальные эндпоинты + печать порта/токена в stdout.
 
 - [ ] Subtask 7.1: `/health` — ok (без авторизации)
-- [ ] Subtask 7.2: `/status` — читает последний снимок из SQLite
-- [ ] Subtask 7.3: `/refresh` — триггерит обновление с debounce
+- [ ] Subtask 7.2: `/api/status` — читает последний снимок из SQLite
+- [ ] Subtask 7.3: `/api/refresh` — триггерит обновление с debounce
 - [ ] Subtask 7.4: Регистрация всех сервисов в DI-контейнере
 
 > **Примечание:** Токен генерируется при каждом запуске `serve` и передаётся в stdout. Это одноразовый токен сессии — Tauri парсит его при spawn и использует для всех запросов. Для persistence (nice-to-have в будущем) — сохранение в конфиге.
@@ -298,7 +300,7 @@ builder.Services.Configure<PollingOptions>(
 // Сервисы
 builder.Services.AddSingleton<IUsageRepository, SqliteUsageRepository>();
 builder.Services.AddSingleton<IUsageProvider, FakeProvider>();
-builder.Services.AddHostedService<RefreshService>();
+builder.Services.AddHostedService<PollingService>();
 
 // NLog
 builder.Host.UseNLog();
@@ -322,7 +324,7 @@ app.Use(async (ctx, next) => {
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/api/status", async (IUsageRepository repo) => Results.Ok(await repo.GetLatestAsync()));
-app.MapPost("/api/refresh", async (RefreshService svc, CancellationToken ct) => {
+app.MapPost("/api/refresh", async (PollingService svc, CancellationToken ct) => {
     await svc.RefreshAsync(ct);
     return Results.Ok(new { status = "refreshed" });
 });
@@ -335,12 +337,13 @@ Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { port = int.Par
 
 ### [ ] Task 8 — CLI usagebar (serve/status/refresh/--show)
 
-Описание: один .NET-бинарник с двумя режимами: daemon и CLI.
+Описание: один .NET-бинарник с двумя режимами: daemon и CLI. Для Tauri создаётся копия/alias с именем `usagebar-sidecar`, указывающая на тот же бинарник.
 
 - [ ] Subtask 8.1: `serve` — стартует API и печатает PORT/TOKEN
 - [ ] Subtask 8.2: `status`/`refresh` — используют те же сервисы и SQLite
 - [ ] Subtask 8.3: `--show` — запускает GUI (Tauri app) через `Process.Start`
 - [ ] Subtask 8.4: Проверка single instance для `--show` (не запускать дубль, если UI уже открыт)
+- [ ] Subtask 8.5: Создать `usagebar-sidecar` alias/copy для Tauri (Windows: copy, Linux: symlink)
 
 > **Логика определения пути UI:**
 > - **Dev:** переменная окружения `USAGEBAR_UI_PATH` или относительный путь `./UsageBar`

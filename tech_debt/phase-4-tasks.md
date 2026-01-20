@@ -22,9 +22,9 @@
 ## Предусловия (из Фаз 1-3)
 
 Перед началом Фазы 4 должны быть готовы:
-- [ ] Таблица `usage_snapshot` в SQLite (хранит периодические снимки usage)
+- [ ] Таблицы `usage_snapshot` (latest) и `usage_snapshot_history` (append-only) в SQLite
 - [ ] PollingService сохраняет снапшоты при каждом обновлении
-- [ ] Базовый HTTP API `/status` и контракт `UsageSnapshotDto`
+- [ ] Базовый HTTP API `/api/status` и контракт `UsageSnapshotDto`
 - [ ] UI popup работает и умеет показывать данные из sidecar
 
 > **Архитектурное решение:** история строится на основе периодических снапшотов из polling (CLI-first подход), а не из JSONL событий. Каждый snapshot сохраняется с timestamp, что позволяет строить временные ряды.
@@ -69,10 +69,11 @@ public static IReadOnlyList<DateTimeOffset> BuildBuckets(
 
 **Описание:** завести отдельную таблицу rollup-агрегатов, чтобы не пересчитывать историю целиком на каждый запрос UI.
 
-> **Архитектурное решение:** таблица `usage_snapshot` (из Phase 2) хранит только ПОСЛЕДНИЙ снапшот (UPSERT по provider/model). Для истории используем агрегированную таблицу `usage_rollup`, которая заполняется при каждом polling. Альтернатива — добавить `usage_snapshot_history` для полных снапшотов, но для MVP достаточно rollup.
+> **Архитектурное решение:** `usage_snapshot` хранит **последний** снапшот (UPSERT), а `usage_snapshot_history` — **append-only** историю. Для производительности строим `usage_rollup`, который заполняется при каждом polling и используется UI.
 
 **Подзадачи:**
 - [ ] Subtask 2.1: Добавить таблицу `usage_rollup` с уникальным ключом `(provider, model, period, bucket_start_utc)`
+- [ ] Subtask 2.1a: Убедиться, что `usage_snapshot_history` содержит индекс по времени для быстрых выборок
 - [ ] Subtask 2.2: Индексы для диапазонных запросов (по `bucket_start_utc` и `provider/model`)
 - [ ] Subtask 2.3: Подготовить миграцию/инициализацию БД на старте sidecar
 - [ ] Subtask 2.4: Определить retention policy (например хранить rollup 90 дней)
@@ -81,6 +82,9 @@ public static IReadOnlyList<DateTimeOffset> BuildBuckets(
 
 **Пример (SQL):**
 ```sql
+-- usage_snapshot_history создаётся в Phase 3 (Task 12)
+-- см. tech_debt/phase-3-tasks.md
+
 CREATE TABLE IF NOT EXISTS usage_rollup (
   id INTEGER PRIMARY KEY,
   provider TEXT NOT NULL,
@@ -99,16 +103,16 @@ CREATE INDEX IF NOT EXISTS idx_usage_rollup_lookup
 
 ### [ ] Task 3 — Реализовать сервис агрегации истории (HistoryAggregationService)
 
-**Описание:** сервис строит buckets и агрегирует `usage_snapshot` в `usage_rollup` (инкрементально), учитывая timezone и выбранный период.
+**Описание:** сервис строит buckets и агрегирует `usage_snapshot_history` в `usage_rollup` (инкрементально), учитывая timezone и выбранный период.
 
-> **Архитектура:** история строится из периодических снапшотов, сохранённых PollingService. Каждый снапшот содержит `updated_at` timestamp. При агрегации берём последний (или максимальный) снапшот в каждом bucket.
+> **Архитектура:** история строится из периодических снапшотов, сохранённых в `usage_snapshot_history`. Каждый снапшот содержит `updated_at`. При агрегации берём последний (или максимальный) снапшот в каждом bucket.
 
 **Подзадачи:**
 - [ ] Subtask 3.1: Рассчитать границы периода (rolling vs calendar)
-- [ ] Subtask 3.2: Преобразовать `usage_snapshot.updated_at` (UTC) к local time для bucket-границ
+- [ ] Subtask 3.2: Преобразовать `usage_snapshot_history.updated_at` (UTC) к local time для bucket-границ
 - [ ] Subtask 3.3: Агрегировать usage по provider/model/bucket (MAX или последний по времени)
 - [ ] Subtask 3.4: Upsert результата в `usage_rollup` (идемпотентно — REPLACE, не +=)
-- [ ] Subtask 3.5: Хранить watermark (last_processed_snapshot_id) для инкрементального пересчёта без дублирования
+- [ ] Subtask 3.5: Хранить watermark (`last_processed_history_id`) для инкрементального пересчёта без дублирования
 
 **Пример (C#, расчёт bucket-start + upsert):**
 ```csharp
@@ -132,13 +136,13 @@ DO UPDATE SET units = excluded.units;";
 
 ---
 
-### [ ] Task 4 — Добавить API контракт и endpoint `/history`
+### [ ] Task 4 — Добавить API контракт и endpoint `/api/history`
 
 **Описание:** API должен отдавать агрегированную историю для UI с фильтрами по provider/model.
 
 **Подзадачи:**
 - [ ] Subtask 4.1: Описать DTO для истории (bucket timestamp + units)
-- [ ] Subtask 4.2: Endpoint `GET /history?period=day|week|month` возвращает **серии по provider** (фильтры provider/model — опционально)
+- [ ] Subtask 4.2: Endpoint `GET /api/history?period=day|week|month` возвращает **серии по provider** (фильтры provider/model — опционально)
 - [ ] Subtask 4.3: Нормализовать сортировку buckets (ascending)
 - [ ] Subtask 4.4: Поддержать `--json` режим в CLI (если будет использоваться `usagebar history`)
 - [ ] Subtask 4.5: Определить формат ответа при отсутствии данных (пустой массив серий `[]` + флаг `hasData: false`)
@@ -148,7 +152,7 @@ DO UPDATE SET units = excluded.units;";
 public sealed record HistoryPointDto(DateTimeOffset BucketStart, int Units);
 public sealed record HistorySeriesDto(string Provider, string? Model, IReadOnlyList<HistoryPointDto> Points);
 
-app.MapGet("/history", async (HistoryQuery query, IHistoryService svc) =>
+app.MapGet("/api/history", async (HistoryQuery query, IHistoryService svc) =>
 {
     var series = await svc.GetHistoryAsync(query);
     return Results.Ok(series);
@@ -159,24 +163,25 @@ app.MapGet("/history", async (HistoryQuery query, IHistoryService svc) =>
 
 ### [ ] Task 5 — Интегрировать rollup-обновление в pipeline обновления
 
-**Описание:** после каждого `RefreshAsync()` новые снапшоты должны попадать в rollup, чтобы UI получал свежие графики без полного пересчёта.
+**Описание:** после каждого `RefreshAsync()` новые history-записи должны попадать в rollup, чтобы UI получал свежие графики без полного пересчёта.
 
 **Подзадачи:**
-- [ ] Subtask 5.1: После сохранения `usage_snapshot` вызвать `HistoryAggregationService` для новых диапазонов
-- [ ] Subtask 5.2: Использовать watermark (last_processed_snapshot_id) для определения новых снапшотов
+- [ ] Subtask 5.1: После append в `usage_snapshot_history` вызвать `HistoryAggregationService` для новых диапазонов
+- [ ] Subtask 5.2: Использовать watermark (last_processed_history_id) для определения новых history-записей
 - [ ] Subtask 5.3: Добавить фоновый job для периодического reindex/rebuild (если необходимо)
 - [ ] Subtask 5.4: Fallback: при отсутствии watermark — полный пересчёт за retention period
 
-**Пример (C#, вызов в RefreshService):**
+**Пример (C#, вызов в PollingService):**
 ```csharp
 // Сохраняем снапшот после polling
 var saveResult = await _snapshotRepo.SaveAsync(snapshot, ct);
+await _historyRepo.AppendAsync(snapshot, ct); // usage_snapshot_history
 
-// Инкрементальный пересчёт только для новых снапшотов (по watermark)
+// Инкрементальный пересчёт только для новых history-записей (по watermark)
 if (saveResult.IsNew)
 {
     await _historyAggregator.RebuildIncrementalAsync(
-        fromSnapshotId: saveResult.SnapshotId,
+        fromHistoryId: saveResult.HistoryId,
         ct);
 }
 ```
@@ -205,7 +210,7 @@ export const useHistoryStore = defineStore('history', {
     async fetchHistory(period: 'day'|'week'|'month') {
       this.loading = true;
       try {
-        const res = await api.get(`/history?period=${period}`);
+        const res = await api.get(`/api/history?period=${period}`);
         this.series = res.data;
         this.period = period;
       } catch (e: any) {
@@ -276,9 +281,9 @@ const option = {
 
 **Подзадачи:**
 - [ ] Subtask 8.1: Создать компонент `DashboardFilters.vue` с dropdown для provider и model
-- [ ] Subtask 8.2: Получать список доступных providers/models из API (endpoint `/providers` или из `/history` metadata)
+- [ ] Subtask 8.2: Получать список доступных providers/models из API (endpoint `/providers` или из `/api/history` metadata)
 - [ ] Subtask 8.3: Реализовать multi-select (можно выбрать несколько providers)
-- [ ] Subtask 8.4: Связать фильтры с запросом `/history?provider=X&model=Y`
+- [ ] Subtask 8.4: Связать фильтры с запросом `/api/history?provider=X&model=Y`
 - [ ] Subtask 8.5: Сохранять выбранные фильтры в localStorage для persistence
 
 **Пример (Vue компонент фильтров):**
@@ -298,24 +303,24 @@ const option = {
 
 ---
 
-### [ ] Task 9 — Dashboard Window: data table с историей
+### [ ] Task 9 — Dashboard Window: data table по snapshot history
 
-**Описание:** добавить табличное представление событий usage с сортировкой и пагинацией.
+**Описание:** табличное представление истории снапшотов (polling snapshots) с сортировкой и пагинацией.
 
 **Подзадачи:**
-- [ ] Subtask 9.1: Создать endpoint `/events?page=1&limit=50&provider=X` для получения raw events
-- [ ] Subtask 9.2: Создать DTO `UsageEventDto` с полями (timestamp, provider, model, units, eventType)
-- [ ] Subtask 9.3: Создать компонент `DashboardDataTable.vue` с виртуализацией для больших списков
-- [ ] Subtask 9.4: Реализовать сортировку по колонкам (timestamp, provider, units)
+- [ ] Subtask 9.1: Создать endpoint `/api/snapshots?page=1&limit=50&provider=X&model=Y` для получения history-строк
+- [ ] Subtask 9.2: Создать DTO `UsageSnapshotRowDto` (timestamp, provider, model, sessionPct, weeklyPct, sessionUsedTokens, weeklyUsedTokens)
+- [ ] Subtask 9.3: Создать компонент `DashboardSnapshotTable.vue` с виртуализацией для больших списков
+- [ ] Subtask 9.4: Реализовать сортировку по колонкам (timestamp, provider, sessionPct)
 - [ ] Subtask 9.5: Реализовать пагинацию (infinite scroll или page numbers)
 - [ ] Subtask 9.6: Интегрировать фильтры из Task 8
 
 **Пример (API endpoint):**
 ```csharp
-app.MapGet("/events", async (int page, int limit, string? provider, IEventRepository repo) =>
+app.MapGet("/api/snapshots", async (int page, int limit, string? provider, string? model, IHistoryRepository repo) =>
 {
-    var events = await repo.GetEventsAsync(page, limit, provider);
-    return Results.Ok(new { events, hasMore = events.Count == limit });
+    var rows = await repo.GetSnapshotsAsync(page, limit, provider, model);
+    return Results.Ok(new { rows, hasMore = rows.Count == limit });
 });
 ```
 
@@ -323,11 +328,11 @@ app.MapGet("/events", async (int page, int limit, string? provider, IEventReposi
 
 ### [ ] Task 10 — Dashboard Window: экспорт данных (CSV/JSON)
 
-**Описание:** добавить возможность экспорта истории и событий в файлы CSV и JSON.
+**Описание:** добавить возможность экспорта истории (rollup) и snapshot history в файлы CSV и JSON.
 
 **Подзадачи:**
-- [ ] Subtask 10.1: Добавить endpoint `/export?format=csv|json&period=month&provider=X`
-- [ ] Subtask 10.2: Реализовать генерацию CSV с headers (timestamp, provider, model, units)
+- [ ] Subtask 10.1: Добавить endpoint `/api/export?format=csv|json&period=month&provider=X`
+- [ ] Subtask 10.2: Реализовать генерацию CSV с headers (timestamp, provider, model, session_used, weekly_used)
 - [ ] Subtask 10.3: Реализовать генерацию JSON (массив объектов)
 - [ ] Subtask 10.4: Добавить кнопки "Export CSV" и "Export JSON" в Dashboard UI
 - [ ] Subtask 10.5: Использовать Tauri dialog API для выбора места сохранения файла
@@ -335,12 +340,12 @@ app.MapGet("/events", async (int page, int limit, string? provider, IEventReposi
 
 **Пример (CSV генерация):**
 ```csharp
-public string ToCsv(IEnumerable<UsageEventDto> events)
+public string ToCsv(IEnumerable<UsageSnapshotRowDto> rows)
 {
     var sb = new StringBuilder();
-    sb.AppendLine("timestamp,provider,model,units");
-    foreach (var e in events)
-        sb.AppendLine($"{e.Timestamp:O},{e.Provider},{e.Model},{e.Units}");
+    sb.AppendLine("timestamp,provider,model,session_used,weekly_used");
+    foreach (var r in rows)
+        sb.AppendLine($"{r.Timestamp:O},{r.Provider},{r.Model},{r.SessionUsedTokens},{r.WeeklyUsedTokens}");
     return sb.ToString();
 }
 ```
@@ -387,8 +392,8 @@ public string ToCsv(IEnumerable<UsageEventDto> events)
 **Подзадачи:**
 - [ ] Subtask 12.1: Unit-тесты для bucket-логики (day/week/month)
 - [ ] Subtask 12.2: Тесты для timezone-границ (переход между днями)
-- [ ] Subtask 12.3: Интеграционный тест для `/history` (на фиксированном наборе `usage_event`)
-- [ ] Subtask 12.4: Интеграционный тест для `/events` (пагинация, фильтры)
+- [ ] Subtask 12.3: Интеграционный тест для `/api/history` (на фиксированном наборе `usage_snapshot_history`)
+- [ ] Subtask 12.4: Интеграционный тест для `/api/snapshots` (пагинация, фильтры)
 - [ ] Subtask 12.5: Тест для экспорта CSV/JSON (корректность формата)
 - [ ] Subtask 12.6: E2E тест открытия Dashboard window
 

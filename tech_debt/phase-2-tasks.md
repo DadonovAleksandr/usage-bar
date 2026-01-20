@@ -452,8 +452,8 @@ public class JsonUsageParser
     {
         // Примерный формат (подстроить под реальный):
         // {
-        //   "session": { "used_pct": 0.15, "reset_at": "2026-01-19T15:00:00Z" },
-        //   "weekly": { "used_pct": 0.45, "reset_at": "2026-01-24T00:00:00Z" }
+        //   "session": { "used_pct": 15, "reset_at": "2026-01-19T15:00:00Z" },
+        //   "weekly": { "used_pct": 45, "reset_at": "2026-01-24T00:00:00Z" }
         // }
 
         var session = root.GetProperty("session");
@@ -463,13 +463,13 @@ public class JsonUsageParser
             Provider: "ClaudeCode",
             Model: "claude-sonnet-4", // TODO: извлечь из вывода
             Session: new WindowSnapshot(
-                UsedPct: GetDoubleOrNull(session, "used_pct"),
+                UsedPct: NormalizePercent(GetDoubleOrNull(session, "used_pct")),
                 UsedTokens: GetIntOrNull(session, "used_tokens"),
                 LimitTokens: GetIntOrNull(session, "limit_tokens"),
                 ResetAt: GetDateTimeOffsetOrNull(session, "reset_at")
             ),
             Weekly: new WindowSnapshot(
-                UsedPct: GetDoubleOrNull(weekly, "used_pct"),
+                UsedPct: NormalizePercent(GetDoubleOrNull(weekly, "used_pct")),
                 UsedTokens: GetIntOrNull(weekly, "used_tokens"),
                 LimitTokens: GetIntOrNull(weekly, "limit_tokens"),
                 ResetAt: GetDateTimeOffsetOrNull(weekly, "reset_at")
@@ -493,6 +493,13 @@ public class JsonUsageParser
                 return prop.GetDouble();
         }
         return null;
+    }
+
+    // Нормализуем проценты к шкале 0..100 (CLI может отдавать 0..1)
+    private static double? NormalizePercent(double? value)
+    {
+        if (!value.HasValue) return null;
+        return value.Value <= 1.0 ? value.Value * 100.0 : value.Value;
     }
 
     private static int? GetIntOrNull(JsonElement el, params string[] names)
@@ -592,7 +599,7 @@ public class TextUsageParser
     {
         var match = regex.Match(text);
         if (match.Success && double.TryParse(match.Groups[2].Value, out var pct))
-            return pct / 100.0; // Нормализуем к 0.0-1.0
+            return pct; // 0..100
         return null;
     }
 
@@ -613,12 +620,12 @@ public class TextUsageParser
 
 ### [ ] Task 7 — Normalization к UsageSnapshot
 
-Описание: единая модель данных для всех провайдеров с восстановлением missing полей.
+Описание: единая модель данных для всех провайдеров с восстановлением missing полей. **Все проценты нормализуются к шкале 0..100.**
 
 - [ ] Subtask 7.1: Определить `UsageSnapshot` и `WindowSnapshot`
 - [ ] Subtask 7.2: Логика восстановления: если есть `UsedPct` и `LimitTokens` → вычислить `UsedTokens`
 - [ ] Subtask 7.3: Fallback для unknown моделей: использовать конфиг лимитов
-- [ ] Subtask 7.4: Валидация данных (UsedPct в диапазоне 0-1, ResetAt в будущем)
+- [ ] Subtask 7.4: Валидация данных (UsedPct в диапазоне 0-100, ResetAt в будущем)
 
 ```csharp
 public sealed record UsageSnapshot(
@@ -630,7 +637,7 @@ public sealed record UsageSnapshot(
 );
 
 public sealed record WindowSnapshot(
-    double? UsedPct,        // 0.0 - 1.0
+    double? UsedPct,        // 0 - 100 (проценты)
     int? UsedTokens,
     int? LimitTokens,
     DateTimeOffset? ResetAt
@@ -643,7 +650,7 @@ public sealed record WindowSnapshot(
             return UsedTokens.Value;
 
         if (UsedPct.HasValue && LimitTokens.HasValue)
-            return (int)(UsedPct.Value * LimitTokens.Value);
+            return (int)(UsedPct.Value / 100.0 * LimitTokens.Value);
 
         return null;
     }
@@ -655,7 +662,7 @@ public sealed record WindowSnapshot(
             return UsedPct.Value;
 
         if (UsedTokens.HasValue && LimitTokens.HasValue && LimitTokens.Value > 0)
-            return (double)UsedTokens.Value / LimitTokens.Value;
+            return (double)UsedTokens.Value / LimitTokens.Value * 100.0;
 
         return null;
     }
@@ -743,7 +750,7 @@ public class SnapshotNormalizer
 
 ### [ ] Task 8 — SQLite для кеширования snapshots
 
-Описание: хранить последние snapshots для быстрого доступа и работы offline.
+Описание: хранить последние snapshots для быстрого доступа и работы offline. История (append-only) добавляется в Фазе 3 через `usage_snapshot_history`.
 
 - [ ] Subtask 8.1: Создать таблицу `usage_snapshot` (provider/model/session/weekly/updated_at)
 - [ ] Subtask 8.2: Реализовать `SnapshotRepository.SaveAsync(snapshot)`
@@ -831,7 +838,7 @@ public class SnapshotRepository
         await cmd.ExecuteNonQueryAsync(ct);
 
         _logger.LogInformation(
-            "Snapshot saved: {Provider}/{Model} Session={SessionPct:P0} Weekly={WeeklyPct:P0}",
+            "Snapshot saved: {Provider}/{Model} Session={SessionPct:F0}% Weekly={WeeklyPct:F0}%",
             snapshot.Provider,
             snapshot.Model,
             snapshot.Session.GetEffectiveUsedPct() ?? 0,
@@ -925,7 +932,7 @@ public class SnapshotRepository
 Описание: фоновое обновление usage через CLI с адаптивным интервалом и защитой от спама.
 
 - [ ] Subtask 9.1: `PollingService` с адаптивным интервалом (30-300s)
-- [ ] Subtask 9.2: Manual refresh через `POST /refresh` с debounce 10s
+- [ ] Subtask 9.2: Manual refresh через `POST /api/refresh` с debounce 10s
 - [ ] Subtask 9.3: Exponential backoff при ошибках CLI (1min → 2min → 5min)
 - [ ] Subtask 9.4: Кеширование последнего успешного snapshot для offline работы
 
@@ -1134,11 +1141,11 @@ if (args.Contains("status"))
             var weeklyPct = s.Weekly.GetEffectiveUsedPct();
 
             var session5h = sessionPct.HasValue
-                ? $"{sessionPct.Value:P0} ({s.Session.GetEffectiveUsedTokens()}/{s.Session.LimitTokens})"
+                ? $"{sessionPct.Value:0}% ({s.Session.GetEffectiveUsedTokens()}/{s.Session.LimitTokens})"
                 : "N/A";
 
             var weeklyUsage = weeklyPct.HasValue
-                ? $"{weeklyPct.Value:P0} ({s.Weekly.GetEffectiveUsedTokens()}/{s.Weekly.LimitTokens})"
+                ? $"{weeklyPct.Value:0}% ({s.Weekly.GetEffectiveUsedTokens()}/{s.Weekly.LimitTokens})"
                 : "N/A";
 
             Console.WriteLine($"{s.Provider}/{s.Model,-20} {session5h,-20} {weeklyUsage,-20}");
@@ -1206,12 +1213,12 @@ public class JsonUsageParserTests
         var json = """
         {
           "session": {
-            "used_pct": 0.15,
+            "used_pct": 15,
             "limit_tokens": 500,
             "reset_at": "2026-01-19T15:00:00Z"
           },
           "weekly": {
-            "used_pct": 0.45,
+            "used_pct": 45,
             "limit_tokens": 3500,
             "reset_at": "2026-01-24T00:00:00Z"
           }
@@ -1222,9 +1229,9 @@ public class JsonUsageParserTests
 
         Assert.That(snapshot, Is.Not.Null);
         Assert.That(snapshot!.Provider, Is.EqualTo("ClaudeCode"));
-        Assert.That(snapshot.Session.UsedPct, Is.EqualTo(0.15));
+        Assert.That(snapshot.Session.UsedPct, Is.EqualTo(15));
         Assert.That(snapshot.Session.LimitTokens, Is.EqualTo(500));
-        Assert.That(snapshot.Weekly.UsedPct, Is.EqualTo(0.45));
+        Assert.That(snapshot.Weekly.UsedPct, Is.EqualTo(45));
     }
 
     [Test]
@@ -1243,7 +1250,7 @@ public class JsonUsageParserTests
         var json = """
         {
           "session": {
-            "used_pct": 0.15
+            "used_pct": 15
           }
         }
         """;
@@ -1251,9 +1258,35 @@ public class JsonUsageParserTests
         var snapshot = _parser.TryParse(json, "ClaudeCode");
 
         Assert.That(snapshot, Is.Not.Null);
-        Assert.That(snapshot!.Session.UsedPct, Is.EqualTo(0.15));
+        Assert.That(snapshot!.Session.UsedPct, Is.EqualTo(15));
         Assert.That(snapshot.Session.LimitTokens, Is.Null);
         Assert.That(snapshot.Session.ResetAt, Is.Null);
+    }
+
+    [TestCase(0.15, 15.0, Description = "Decimal 0..1 converts to percent")]
+    [TestCase(0.0, 0.0, Description = "Zero stays zero")]
+    [TestCase(1.0, 100.0, Description = "1.0 converts to 100%")]
+    [TestCase(15.0, 15.0, Description = "Already percent stays unchanged")]
+    [TestCase(100.0, 100.0, Description = "100% stays unchanged")]
+    [TestCase(null, null, Description = "Null stays null")]
+    public void NormalizePercent_ConvertsCorrectly(double? input, double? expected)
+    {
+        // NormalizePercent is private, test via TryParse with crafted JSON
+        var json = input.HasValue
+            ? $$"""{ "session": { "used_pct": {{input.Value}} } }"""
+            : """{ "session": { } }""";
+
+        var snapshot = _parser.TryParse(json, "ClaudeCode");
+
+        if (expected.HasValue)
+        {
+            Assert.That(snapshot, Is.Not.Null);
+            Assert.That(snapshot!.Session.UsedPct, Is.EqualTo(expected.Value).Within(0.01));
+        }
+        else
+        {
+            Assert.That(snapshot?.Session.UsedPct, Is.Null);
+        }
     }
 }
 
@@ -1277,7 +1310,7 @@ public class TextUsageParserTests
         var snapshot = _parser.TryParse(text, "ClaudeCode");
 
         Assert.That(snapshot, Is.Not.Null);
-        Assert.That(snapshot!.Session.UsedPct, Is.EqualTo(0.15));
+        Assert.That(snapshot!.Session.UsedPct, Is.EqualTo(15));
         Assert.That(snapshot.Session.ResetAt, Is.Not.Null);
 
         var resetIn = snapshot.Session.ResetAt!.Value - DateTimeOffset.UtcNow;
@@ -1314,7 +1347,7 @@ public class SnapshotNormalizerTests
             Provider: "ClaudeCode",
             Model: "claude-sonnet-4",
             Session: new WindowSnapshot(
-                UsedPct: 0.15,
+                UsedPct: 15,
                 UsedTokens: null,
                 LimitTokens: 500,
                 ResetAt: null
@@ -1325,7 +1358,7 @@ public class SnapshotNormalizerTests
 
         var normalized = normalizer.Normalize(raw);
 
-        Assert.That(normalized.Session.GetEffectiveUsedTokens(), Is.EqualTo(75)); // 0.15 * 500
+        Assert.That(normalized.Session.GetEffectiveUsedTokens(), Is.EqualTo(75)); // 15% * 500
     }
 }
 ```

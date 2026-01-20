@@ -13,7 +13,7 @@
 Перед началом Фазы 6 должны быть готовы:
 - [ ] Базовая архитектура провайдеров (`IUsageProvider` + реестр)
 - [ ] Общая модель статусов `AuthState` и отображение ошибок в UI/CLI
-- [ ] Refresh pipeline (`RefreshService`) + хранение snapshot/history
+- [ ] Refresh pipeline (`PollingService`) + хранение snapshot/history
 - [ ] Рабочие MVP-провайдеры (Claude Code, Codex) для проверки совместимости
 - [ ] **Рабочий CursorProvider (cookies auth) как референс для Claude Web**
 
@@ -356,7 +356,7 @@ AuthState MapAuth(HttpStatusCode code) => code switch
 
 **Подзадачи:**
 - [ ] Subtask 7.1: Зарегистрировать `GeminiUsageProvider` и `ClaudeWebUsageProvider` в реестре
-- [ ] Subtask 7.2: Обновить `/status` и DTO (добавить `authState`, `message`, `actions`)
+- [ ] Subtask 7.2: Обновить `/api/status` и DTO (добавить `authState`, `message`, `actions`)
 - [ ] Subtask 7.3: UI: кнопки `Connect Gemini` / `Connect Claude` + отображение ошибок
 - [ ] Subtask 7.4: CLI: `usagebar auth gemini|claude` (открыть браузер, показать URL, статус)
 - [ ] Subtask 7.5: Unit-тесты для токен-обновления и маппинга ошибок
@@ -428,4 +428,3 @@ public class ConfigMigrator
 3) Где именно хранит OAuth-креды **Gemini CLI** на Windows/Linux (путь/формат) и есть ли различия.
 4) Какие официальные scopes требуются для чтения usage по Gemini/Claude.
 5) **Есть ли у Claude публичный OAuth или только cookies-подход (как Cursor)?**
-
